@@ -121,7 +121,7 @@ function valoresDaFaceta(r: Registro, f: Faceta, porIdno: Map<string, Registro>,
   if (f.ligacao && ligacoesVisiveis(cfg, r.tipo).has(f.ligacao)) {
     for (const l of r.ligacoes) {
       const alvo = porIdno.get(l.para);
-      if (l.codigo === f.ligacao && alvo) valores.add(alvo.titulo);
+      if (l.codigo === f.ligacao && alvo && (!f.alvo || alvo.tipo === f.alvo)) valores.add(alvo.titulo);
     }
   }
   if (f.decada) decadasDe(r, { datas: cfg.datas.filter((c) => visivel(cfg, r.tipo, c)) }).forEach((v) => valores.add(v));

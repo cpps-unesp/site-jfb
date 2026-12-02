@@ -9,6 +9,8 @@ export interface Faceta {
   // os registros ligados por um código de relação, ou a década das datas.
   campos?: string[];
   ligacao?: string;
+  // Só registros ligados deste tipo: o acervo "guarda" fontes pelo mesmo código.
+  alvo?: string;
   decada?: boolean;
 }
 
@@ -35,7 +37,7 @@ export interface ConfigAcervo {
   // Campos que não aparecem na ficha.
   ocultos: string[];
   exibir: Record<string, ItemFicha[]>;
-  // Bloco "Como citar" na ficha: acréscimo em relação ao site antigo, desligado até ser aprovado.
+  // Bloco "Como citar" na ficha (acréscimo em relação ao site antigo).
   mostrarCitacao: boolean;
   citacao: string;
   // Leitura das fontes para a Rede e o Panorama: o que cada código de ligação
@@ -72,16 +74,17 @@ export const CONFIG: ConfigAcervo = {
     { id: 'decada', rotulo: 'Década', decada: true },
     { id: 'idioma', rotulo: 'Idioma', campos: ['idioma'] },
     { id: 'periodicidade', rotulo: 'Periodicidade', campos: ['periodicidade', 'registro_anual.ra_periodicidade'] },
-    { id: 'acervo', rotulo: 'Acervo', ligacao: 'acervo' },
+    { id: 'acervo', rotulo: 'Acervo', ligacao: 'acervo', alvo: 'acervo' },
   ],
   resumo: ['tipo_fonte', 'tipo_entidade', 'cidade', 'data_volume', 'data_publicacao', 'data_entidade'],
   distintivo: ['data_volume', 'volume', 'data_publicacao', 'cidade'],
   datas: ['data_volume', 'data_publicacao', 'data_entidade', 'registro_anual.ra_ano'],
   ocultos: ['nid_drupal'],
-  // Só o que o site antigo (Drupal) mostrava em cada tipo, na mesma ordem: levantado
+  // O que o site antigo (Drupal) mostrava em cada tipo, na mesma ordem: levantado
   // na configuração de exibição dos campos e do Display Suite, na cópia do banco de 27/11.
-  // As ligações vistas "do outro lado" (é citado em, foi mediador de, guarda, é
-  // suporte de) não apareciam e ficam de fora até alguém justificar.
+  // Acréscimos aprovados pelo Rafael em 02/12/2026, sempre no fim de cada lista: as
+  // ligações vistas "do outro lado" (é citado em, foi mediador de, foi produtor de,
+  // guarda, é suporte de) e o bloco "Como citar". Outro acréscimo pede a mesma aprovação.
   exibir: {
     fonte: [
       'subtitulo',
@@ -119,6 +122,7 @@ export const CONFIG: ConfigAcervo = {
       { arquivos: true },
       'link',
       'data_volume',
+      { ligacao: 'suporte' },
     ],
     organizacao: [
       'tipo_entidade',
@@ -132,6 +136,9 @@ export const CONFIG: ConfigAcervo = {
       { ligacao: 'relacionada' },
       { arquivos: true },
       'link',
+      { ligacao: 'cita' },
+      { ligacao: 'mediador' },
+      { ligacao: 'produtor' },
     ],
     pessoa: [
       'tipo_entidade',
@@ -145,10 +152,13 @@ export const CONFIG: ConfigAcervo = {
       { ligacao: 'relacionada' },
       { arquivos: true },
       'link',
+      { ligacao: 'cita' },
+      { ligacao: 'mediador' },
+      { ligacao: 'produtor' },
     ],
-    acervo: ['nome_completo'],
+    acervo: ['nome_completo', { ligacao: 'acervo' }],
   },
-  mostrarCitacao: false,
+  mostrarCitacao: true,
   citacao: 'Banco de Dados Jornais Franceses no Brasil. Unesp, Franca',
   analise: {
     tipoFonte: 'fonte',

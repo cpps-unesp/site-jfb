@@ -19,7 +19,7 @@ const cfg: ConfigAcervo = {
   facetas: [
     { id: 'cidade', rotulo: 'Cidade', campos: ['cidade', 'endereco.end_cidade'] },
     { id: 'decada', rotulo: 'Década', decada: true },
-    { id: 'acervo', rotulo: 'Acervo', ligacao: 'acervo' },
+    { id: 'acervo', rotulo: 'Acervo', ligacao: 'acervo', alvo: 'acervo' },
   ],
   resumo: [],
   distintivo: [],
@@ -205,4 +205,17 @@ test('o que a ficha não mostra também não entra na busca nem nos filtros', ()
   // a ligação com o acervo também sumiu: nem busca pelo título do acervo, nem filtro
   assert.equal(consultar(indice, 'fbn')!.has('jfb.fonte.1'), false);
   assert.deepEqual(contarFaceta(indice, { termo: '', tipo: 'fonte', filtros: {} }, null, 'acervo'), []);
+});
+
+test('filtro de acervo não pega as fontes que o acervo guarda', () => {
+  const comGuarda: ConfigAcervo = { ...cfg, exibir: { ...cfg.exibir, acervo: [{ ligacao: 'acervo' }] } };
+  const d: Exportacao = {
+    ...dados,
+    registros: [
+      ...dados.registros.filter((r) => r.idno !== 'jfb.acervo.9'),
+      registro('jfb.acervo.9', 'acervo', 'FBN', {}, [{ para: 'jfb.fonte.1', tipo: 'guarda', codigo: 'acervo' }]),
+    ],
+  };
+  const contagem = contarFaceta(indexar(d, comGuarda), { termo: '', tipo: null, filtros: {} }, null, 'acervo');
+  assert.deepEqual(contagem, [['FBN', 1]]);
 });
