@@ -1,10 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CONFIG } from '../../acervo/config';
-import { buscar, contarFaceta, contarTipos, type Indice, type Pedido } from '../../acervo/dados';
+import { destacar, trechoDe, voceQuisDizer, type Pedaco } from '../../acervo/busca';
+import { buscar, consultar, contarFaceta, contarTipos, titulosLigados, type Indice, type Ordem, type Pedido } from '../../acervo/dados';
 import { Selo, Vistas, enderecoDe, resumoDe } from './comum';
 
 const POR_VEZ = 50;
 const VALORES_VISIVEIS = 8;
+const ORDENS: [Ordem, string][] = [
+  ['relevancia', 'Relevância'],
+  ['titulo', 'Título (A–Z)'],
+  ['tipo', 'Tipo de registro'],
+];
+
+function Marcado({ pedacos }: { pedacos: Pedaco[] }) {
+  return (
+    <>
+      {pedacos.map((p, i) => (p.marcado ? <mark key={i}>{p.texto}</mark> : <span key={i}>{p.texto}</span>))}
+    </>
+  );
+}
 
 // O pedido fica no endereço (?q=garnier&tipo=fonte&cidade=Paris), para a busca
 // sobreviver ao "voltar" da ficha e poder ser compartilhada.
@@ -15,9 +29,15 @@ function lerPedido(): Pedido {
   return { termo: p.get('q') ?? '', tipo: p.get('tipo'), filtros };
 }
 
-function gravarPedido(pedido: Pedido) {
+function lerOrdem(): Ordem | null {
+  const o = new URLSearchParams(window.location.search).get('ordem');
+  return ORDENS.some(([id]) => id === o) ? (o as Ordem) : null;
+}
+
+function gravarPedido(pedido: Pedido, ordem: Ordem | null) {
   const p = new URLSearchParams();
   if (pedido.termo) p.set('q', pedido.termo);
+  if (ordem) p.set('ordem', ordem);
   if (pedido.tipo) p.set('tipo', pedido.tipo);
   for (const [faceta, valores] of Object.entries(pedido.filtros)) valores.forEach((v) => p.append(faceta, v));
   const busca = p.toString();
@@ -26,20 +46,31 @@ function gravarPedido(pedido: Pedido) {
 
 export default function Consulta({ indice, base }: { indice: Indice; base: string }) {
   const [pedido, setPedido] = useState<Pedido>(lerPedido);
+  // Sem escolha, a ordem é por relevância quando há texto e por tipo quando não há.
+  const [ordemEscolhida, setOrdem] = useState<Ordem | null>(lerOrdem);
   const [mostrar, setMostrar] = useState(POR_VEZ);
   const [abertas, setAbertas] = useState<Record<string, boolean>>({});
   const { dados, porIdno } = indice;
 
   useEffect(() => {
-    gravarPedido(pedido);
+    gravarPedido(pedido, ordemEscolhida);
     setMostrar(POR_VEZ);
-  }, [pedido]);
+  }, [pedido, ordemEscolhida]);
 
-  const resultados = useMemo(() => buscar(indice, pedido, CONFIG.tipos.map((t) => t.id)), [indice, pedido]);
-  const porTipo = useMemo(() => contarTipos(indice, pedido), [indice, pedido]);
+  const achados = useMemo(() => consultar(indice, pedido.termo), [indice, pedido.termo]);
+  const ordem: Ordem = ordemEscolhida ?? (achados ? 'relevancia' : 'tipo');
+  const sugestao = useMemo(
+    () => (achados ? voceQuisDizer(indice.busca, pedido.termo, achados) : null),
+    [indice, pedido.termo, achados],
+  );
+  const resultados = useMemo(
+    () => buscar(indice, pedido, achados, CONFIG.tipos.map((t) => t.id), ordem),
+    [indice, pedido, achados, ordem],
+  );
+  const porTipo = useMemo(() => contarTipos(indice, pedido, achados), [indice, pedido, achados]);
   const facetas = useMemo(
-    () => CONFIG.facetas.map((f) => ({ ...f, valores: contarFaceta(indice, pedido, f.id) })).filter((f) => f.valores.length > 1),
-    [indice, pedido],
+    () => CONFIG.facetas.map((f) => ({ ...f, valores: contarFaceta(indice, pedido, achados, f.id) })).filter((f) => f.valores.length > 1),
+    [indice, pedido, achados],
   );
   const algumFiltro = Object.values(pedido.filtros).some((v) => v.length);
   const total = [...porTipo.values()].reduce((a, b) => a + b, 0);
@@ -73,6 +104,15 @@ export default function Consulta({ indice, base }: { indice: Indice; base: strin
           autoComplete="off"
         />
       </form>
+      {sugestao && (
+        <p className="acervo-sugestao">
+          Você quis dizer{' '}
+          <button type="button" className="acervo-link" onClick={() => setPedido((p) => ({ ...p, termo: sugestao }))}>
+            {sugestao}
+          </button>
+          ?
+        </p>
+      )}
 
       <div className="acervo-abas" role="group" aria-label="Tipo de registro">
         <button type="button" aria-pressed={!pedido.tipo} onClick={() => setPedido((p) => ({ ...p, tipo: null }))}>
@@ -127,15 +167,29 @@ export default function Consulta({ indice, base }: { indice: Indice; base: strin
         </aside>
 
         <section aria-live="polite">
-          <p className="meta">
-            {resultados.length.toLocaleString('pt-BR')} {resultados.length === 1 ? 'registro' : 'registros'}
-          </p>
+          <div className="acervo-contagem">
+            <p className="meta">
+              {resultados.length.toLocaleString('pt-BR')} {resultados.length === 1 ? 'registro' : 'registros'}
+            </p>
+            <label>
+              Ordenar por{' '}
+              <select value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
+                {ORDENS.filter(([id]) => id !== 'relevancia' || achados).map(([id, rotulo]) => (
+                  <option key={id} value={id}>
+                    {rotulo}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           {resultados.length === 0 ? (
             <p className="acervo-aviso">Nada encontrado. Tente outra palavra ou limpe os filtros.</p>
           ) : (
             <ul className="acervo-resultados">
               {resultados.slice(0, mostrar).map((r) => {
                 const imagem = r.imagens[0];
+                const termos = achados?.get(r.idno)?.termos ?? [];
+                const trecho = termos.length ? trechoDe(r, termos, dados.campos, titulosLigados(r, porIdno), CONFIG.ocultos) : null;
                 return (
                   <li key={r.idno}>
                     {imagem ? (
@@ -145,10 +199,15 @@ export default function Consulta({ indice, base }: { indice: Indice; base: strin
                     )}
                     <div>
                       <a className="acervo-nome" href={enderecoDe(base, r)}>
-                        {r.titulo}
+                        <Marcado pedacos={destacar(r.titulo, termos)} />
                       </a>
                       <Selo dados={dados} tipo={r.tipo} />
                       <p>{resumoDe(r, porIdno)}</p>
+                      {trecho && (
+                        <p className="acervo-trecho">
+                          <span className="rotulo">{trecho.rotulo}:</span> <Marcado pedacos={trecho.pedacos} />
+                        </p>
+                      )}
                     </div>
                   </li>
                 );

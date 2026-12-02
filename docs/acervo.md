@@ -7,7 +7,7 @@ O Banco JFB é catalogado no CollectiveAccess de Franca (`acervos-jfb.cppsunesp.
 | Exportação | `acervo/exportar.php` | Roda no contêiner do Providence e só lê. Leva registros, campos com os rótulos do perfil, ligações com o tipo da relação, imagens e conjuntos com acesso público. |
 | Preparação | `acervo/preparar.py` | Confere a exportação e põe dados e imagens em `public/static/acervo/` (fora do git). |
 | Configuração | `src/acervo/config.ts` | O que muda de um acervo para outro: tipos, filtros, resumo, campos ocultos, citação. |
-| Interface | `src/components/acervo/` | Consulta, ficha, Rede de circulação e Panorama, em React. A lógica fica em `src/acervo/dados.ts` (busca) e `src/acervo/analise.ts` (fontes, rede), com testes em `acervo/dados.test.ts` (`npm test`). |
+| Interface | `src/components/acervo/` | Consulta, ficha, Rede de circulação e Panorama, em React. A lógica fica em `src/acervo/busca.ts` (MiniSearch: relevância, erro de digitação, plural, trecho e "você quis dizer"), `src/acervo/dados.ts` (filtros) e `src/acervo/analise.ts` (fontes, rede), com testes em `acervo/dados.test.ts` (`npm test`). |
 
 ## Atualizar o acervo no site
 

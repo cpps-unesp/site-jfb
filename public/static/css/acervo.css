@@ -152,3 +152,13 @@
 .acervo-rede .lista button { all: unset; cursor: pointer; color: var(--azul); overflow-wrap: anywhere; }
 .acervo-rede .lista button:hover { text-decoration: underline; }
 .acervo-rede .lista button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+
+/* busca com MiniSearch: termo destacado, trecho, sugestão e ordem */
+.acervo mark { background: #5a4a1a; color: #fff3cf; border-radius: 2px; padding: 0 0.1em; }
+.acervo-trecho { font-size: 0.93rem; }
+.acervo-trecho .rotulo { color: var(--texto-suave); }
+.acervo-sugestao { margin: 0.6rem 0 0; color: var(--texto-suave); }
+.acervo-contagem { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 1rem; margin-bottom: 0.4rem; }
+.acervo-contagem .meta { margin: 0; }
+.acervo-contagem label { color: var(--texto-suave); font-size: 0.9rem; }
+.acervo-contagem select { font: inherit; font-size: 0.92rem; color: var(--texto); background: var(--painel); border: 1px solid var(--linha); border-radius: 6px; padding: 0.2rem 0.4rem; }

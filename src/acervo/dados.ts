@@ -1,12 +1,12 @@
 // Busca, filtros e formatação sobre a exportação do acervo. Tudo roda no
 // navegador: o acervo público inteiro cabe em poucos megabytes.
-// Só importa tipos, para os testes rodarem direto no Node (acervo/dados.test.ts).
+// Os módulos locais vão com .ts, para os testes rodarem direto no Node.
+import { criarBusca, procurar, type Achado, type Busca } from './busca.ts';
 import type { ConfigAcervo, Faceta } from './config';
 import type { Exportacao, Registro, Valor } from './formato';
 
-export function semAcento(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
+export { semAcento } from './busca.ts';
+export type { Achado } from './busca.ts';
 
 // Endereço do registro dentro de /<idioma>/acervo/: jfb.fonte.404 -> fonte/404.
 export function caminhoDe(idno: string, cfg: Pick<ConfigAcervo, 'prefixoIdno'>): string {
@@ -63,21 +63,32 @@ export function decadasDe(registro: Registro, cfg: Pick<ConfigAcervo, 'datas'>):
 export interface Indice {
   dados: Exportacao;
   porIdno: Map<string, Registro>;
-  texto: Map<string, string>;
+  busca: Busca;
   facetas: Map<string, Map<string, string[]>>;
+}
+
+export function titulosLigados(r: Registro, porIdno: Map<string, Registro>): string[] {
+  return [...new Set(r.ligacoes.map((l) => porIdno.get(l.para)?.titulo).filter((t): t is string => !!t))];
 }
 
 export function indexar(dados: Exportacao, cfg: ConfigAcervo): Indice {
   const porIdno = new Map(dados.registros.map((r) => [r.idno, r]));
-  const texto = new Map<string, string>();
   const facetas = new Map<string, Map<string, string[]>>(cfg.facetas.map((f) => [f.id, new Map()]));
   for (const r of dados.registros) {
-    const partes = [r.titulo, ...Object.keys(r.campos).flatMap((c) => valoresDe(r, c))];
-    for (const l of r.ligacoes) partes.push(porIdno.get(l.para)?.titulo ?? '');
-    texto.set(r.idno, semAcento(partes.join(' ')));
     for (const f of cfg.facetas) facetas.get(f.id)!.set(r.idno, valoresDaFaceta(r, f, porIdno, cfg));
   }
-  return { dados, porIdno, texto, facetas };
+  const busca = criarBusca(
+    dados.registros.map((r) => ({
+      id: r.idno,
+      titulo: r.titulo,
+      campos: Object.keys(r.campos)
+        .filter((c) => !cfg.ocultos.includes(c))
+        .flatMap((c) => valoresDe(r, c))
+        .join(' · '),
+      ligados: titulosLigados(r, porIdno).join(' · '),
+    })),
+  );
+  return { dados, porIdno, busca, facetas };
 }
 
 function valoresDaFaceta(r: Registro, f: Faceta, porIdno: Map<string, Registro>, cfg: ConfigAcervo): string[] {
@@ -99,16 +110,17 @@ export interface Pedido {
   filtros: Record<string, string[]>;
 }
 
-function termosDe(pedido: Pedido): string[] {
-  return semAcento(pedido.termo).split(/\s+/).filter(Boolean);
+export type Ordem = 'relevancia' | 'titulo' | 'tipo';
+
+// Registros que casam com o texto digitado, com a pontuação; null sem texto.
+// Calcule uma vez por busca e passe aos filtros e às contagens.
+export function consultar(indice: Indice, termo: string): Map<string, Achado> | null {
+  return termo.trim() ? procurar(indice.busca, termo) : null;
 }
 
-function passa(indice: Indice, r: Registro, pedido: Pedido, termos: string[], ignorarFaceta?: string): boolean {
+function passa(indice: Indice, r: Registro, pedido: Pedido, achados: Map<string, Achado> | null, ignorarFaceta?: string): boolean {
   if (pedido.tipo && r.tipo !== pedido.tipo) return false;
-  if (termos.length) {
-    const texto = indice.texto.get(r.idno) ?? '';
-    if (!termos.every((t) => texto.includes(t))) return false;
-  }
+  if (achados && !achados.has(r.idno)) return false;
   for (const [faceta, escolhidos] of Object.entries(pedido.filtros)) {
     if (faceta === ignorarFaceta || !escolhidos.length) continue;
     const valores = indice.facetas.get(faceta)?.get(r.idno) ?? [];
@@ -117,34 +129,42 @@ function passa(indice: Indice, r: Registro, pedido: Pedido, termos: string[], ig
   return true;
 }
 
-export function buscar(indice: Indice, pedido: Pedido, ordemTipos: string[]): Registro[] {
-  const ordem = (t: string) => {
+export function buscar(
+  indice: Indice,
+  pedido: Pedido,
+  achados: Map<string, Achado> | null,
+  ordemTipos: string[],
+  ordem: Ordem = 'relevancia',
+): Registro[] {
+  const posicao = (t: string) => {
     const i = ordemTipos.indexOf(t);
     return i < 0 ? ordemTipos.length : i;
   };
-  const termos = termosDe(pedido);
-  return indice.dados.registros
-    .filter((r) => passa(indice, r, pedido, termos))
-    .sort((a, b) => ordem(a.tipo) - ordem(b.tipo) || a.titulo.localeCompare(b.titulo, 'pt-BR'));
+  const porTitulo = (a: Registro, b: Registro) => a.titulo.localeCompare(b.titulo, 'pt-BR');
+  const comparar =
+    ordem === 'relevancia' && achados
+      ? (a: Registro, b: Registro) => (achados.get(b.idno)?.pontuacao ?? 0) - (achados.get(a.idno)?.pontuacao ?? 0) || porTitulo(a, b)
+      : ordem === 'titulo'
+        ? porTitulo
+        : (a: Registro, b: Registro) => posicao(a.tipo) - posicao(b.tipo) || porTitulo(a, b);
+  return indice.dados.registros.filter((r) => passa(indice, r, pedido, achados)).sort(comparar);
 }
 
 // Contagem por valor de uma faceta, sobre o que os OUTROS filtros deixam passar:
 // marcar "Rio de Janeiro" não zera as outras cidades.
-export function contarFaceta(indice: Indice, pedido: Pedido, faceta: string): [string, number][] {
+export function contarFaceta(indice: Indice, pedido: Pedido, achados: Map<string, Achado> | null, faceta: string): [string, number][] {
   const contagem = new Map<string, number>();
-  const termos = termosDe(pedido);
   for (const r of indice.dados.registros) {
-    if (!passa(indice, r, pedido, termos, faceta)) continue;
+    if (!passa(indice, r, pedido, achados, faceta)) continue;
     for (const v of indice.facetas.get(faceta)?.get(r.idno) ?? []) contagem.set(v, (contagem.get(v) ?? 0) + 1);
   }
   return [...contagem.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'));
 }
 
-export function contarTipos(indice: Indice, pedido: Pedido): Map<string, number> {
+export function contarTipos(indice: Indice, pedido: Pedido, achados: Map<string, Achado> | null): Map<string, number> {
   const contagem = new Map<string, number>();
-  const termos = termosDe(pedido);
   for (const r of indice.dados.registros) {
-    if (passa(indice, r, { ...pedido, tipo: null }, termos)) contagem.set(r.tipo, (contagem.get(r.tipo) ?? 0) + 1);
+    if (passa(indice, r, { ...pedido, tipo: null }, achados)) contagem.set(r.tipo, (contagem.get(r.tipo) ?? 0) + 1);
   }
   return contagem;
 }

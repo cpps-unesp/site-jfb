@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ConfigAcervo } from '../src/acervo/config.ts';
-import { buscar, caminhoDe, contarFaceta, decadasDe, formatarValor, idnoDe, indexar, semAcento, valoresDe } from '../src/acervo/dados.ts';
+import { destacar, radical, trechoDe, voceQuisDizer } from '../src/acervo/busca.ts';
+import { buscar, caminhoDe, consultar, contarFaceta, decadasDe, formatarValor, idnoDe, indexar, semAcento, valoresDe } from '../src/acervo/dados.ts';
 import type { Exportacao, Registro } from '../src/acervo/formato.ts';
 
 const cfg: ConfigAcervo = {
@@ -69,13 +70,14 @@ const dados: Exportacao = {
 test('busca ignora acento e caixa', () => {
   assert.equal(semAcento('Brésil ÉCHO'), 'bresil echo');
   const indice = indexar(dados, cfg);
-  const achados = buscar(indice, { termo: 'bresil', tipo: null, filtros: {} }, ['fonte', 'organizacao']);
+  const pedido = { termo: 'bresil', tipo: null, filtros: {} };
+  const achados = buscar(indice, pedido, consultar(indice, pedido.termo), ['fonte', 'organizacao']);
   assert.deepEqual(achados.map((r) => r.idno), ['jfb.entidade.3']);
 });
 
 test('busca acha pelo título de um registro ligado', () => {
   const indice = indexar(dados, cfg);
-  const achados = buscar(indice, { termo: 'fbn', tipo: 'fonte', filtros: {} }, []);
+  const achados = buscar(indice, { termo: 'fbn', tipo: 'fonte', filtros: {} }, consultar(indice, 'fbn'), []);
   assert.deepEqual(achados.map((r) => r.idno), ['jfb.fonte.1']);
 });
 
@@ -105,9 +107,9 @@ test('década sai do primeiro ano de cada campo de data', () => {
 test('faceta conta sem o próprio filtro e respeita os outros', () => {
   const indice = indexar(dados, cfg);
   const pedido = { termo: '', tipo: null, filtros: { cidade: ['São Paulo'], decada: [], acervo: [] } };
-  assert.deepEqual(contarFaceta(indice, pedido, 'cidade'), [['Rio de Janeiro', 2], ['São Paulo', 1]]);
-  assert.deepEqual(contarFaceta(indice, pedido, 'decada'), [['1910–1919', 1]]);
-  assert.deepEqual(contarFaceta(indice, { ...pedido, filtros: { cidade: [], decada: [], acervo: [] } }, 'acervo'), [['FBN', 1]]);
+  assert.deepEqual(contarFaceta(indice, pedido, null, 'cidade'), [['Rio de Janeiro', 2], ['São Paulo', 1]]);
+  assert.deepEqual(contarFaceta(indice, pedido, null, 'decada'), [['1910–1919', 1]]);
+  assert.deepEqual(contarFaceta(indice, { ...pedido, filtros: { cidade: [], decada: [], acervo: [] } }, null, 'acervo'), [['FBN', 1]]);
 });
 
 test('fonte ganha o ano do volume do suporte e a rede liga mediador a periódico', async () => {
@@ -138,4 +140,48 @@ test('fonte ganha o ano do volume do suporte e a rede liga mediador a periódico
   const rede = montarRede(fontes, 2);
   assert.deepEqual(rede.arestas.map((a) => [a.mediador, a.periodico, a.fontes.length]), [['jfb.entidade.30', 'jfb.entidade.31', 2]]);
   assert.equal(montarRede(fontes, 3).nos.length, 0);
+});
+
+test('busca tolera erro de digitação e acha pelo começo da palavra', () => {
+  const indice = indexar(dados, cfg);
+  assert.ok(consultar(indice, 'garnie')!.has('jfb.fonte.1'), 'erro de uma letra');
+  assert.ok(consultar(indice, 'propag')!.has('jfb.fonte.1'), 'começo da palavra');
+  assert.equal(consultar(indice, '   '), null);
+});
+
+test('plural acha o singular, e o título pesa mais que os outros campos', () => {
+  assert.equal(radical('jornais'), 'jornal');
+  assert.equal(radical('livrarias'), 'livraria');
+  assert.equal(radical('editores'), 'editor');
+  const comTipo: Exportacao = {
+    ...dados,
+    registros: [
+      registro('jfb.fonte.5', 'fonte', 'Catálogo de livros', { tipo_fonte: ['Jornal'] }),
+      registro('jfb.fonte.6', 'fonte', 'Jornal do Commercio', {}),
+    ],
+  };
+  const indice = indexar(comTipo, cfg);
+  const ordem = buscar(indice, { termo: 'jornais', tipo: null, filtros: {} }, consultar(indice, 'jornais'), []);
+  assert.deepEqual(ordem.map((r) => r.idno), ['jfb.fonte.6', 'jfb.fonte.5']);
+});
+
+test('você quis dizer propõe a grafia que existe no acervo', () => {
+  const indice = indexar(dados, cfg);
+  assert.equal(voceQuisDizer(indice.busca, 'garnler', consultar(indice, 'garnler')!), 'Garnier');
+  // quem ainda está digitando ("garnie") não recebe correção
+  assert.equal(voceQuisDizer(indice.busca, 'garnie', consultar(indice, 'garnie')!), null);
+  assert.equal(voceQuisDizer(indice.busca, 'garnier', consultar(indice, 'garnier')!), null);
+});
+
+test('destaque e trecho mostram onde o termo apareceu', () => {
+  assert.deepEqual(destacar('Livraria Garnier, Rio', ['garnier']), [
+    { texto: 'Livraria ', marcado: false },
+    { texto: 'Garnier', marcado: true },
+    { texto: ', Rio', marcado: false },
+  ]);
+  const r = registro('jfb.fonte.7', 'fonte', 'Propaganda', { descricao: ['Representante da Livraria Garnier em São Paulo.'] });
+  const trecho = trechoDe(r, ['garnier'], { descricao: { rotulo: 'Descrição' } }, [], []);
+  assert.equal(trecho?.rotulo, 'Descrição');
+  assert.ok(trecho?.pedacos.some((p) => p.marcado && p.texto === 'Garnier'));
+  assert.equal(trechoDe(r, ['propaganda'], {}, [], []), null, 'termo no título dispensa o trecho');
 });

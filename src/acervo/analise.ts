@@ -1,8 +1,8 @@
 // Leitura das fontes para a Rede e o Panorama: cada fonte com seu tipo, cidade,
 // ano (do volume do suporte em que foi achada) e os registros que ela cita,
-// que a mediaram e que a guardam. Só importa tipos (ver dados.ts).
+// que a mediaram e que a guardam.
 import type { ConfigAcervo } from './config';
-import type { Indice } from './dados';
+import type { Indice } from './dados.ts';
 
 export interface FonteAnalise {
   idno: string;
