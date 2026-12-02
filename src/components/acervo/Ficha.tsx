@@ -2,7 +2,7 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import { CONFIG, type ItemFicha } from '../../acervo/config';
 import { formatarValor, valoresDe, type Indice } from '../../acervo/dados';
 import type { Registro } from '../../acervo/formato';
-import { Selo, enderecoDe, rotuloTipo } from './comum';
+import { Selo, enderecoDe, rotuloTipo, ultimaConsulta } from './comum';
 
 const LIGADOS_VISIVEIS = 30;
 
@@ -105,18 +105,23 @@ export default function Ficha({ indice, registro, base }: { indice: Indice; regi
       (e: unknown) => console.error('acervo: não copiou a referência', e),
     );
   };
+  // Volta à última consulta desta aba, com a busca e os filtros. Quando a página
+  // anterior é essa mesma consulta, usa o "voltar" do navegador, que guarda a rolagem.
+  // Antes, qualquer página do acervo como anterior (outra ficha, a Rede) ou uma aba
+  // nova sem histórico fazia o botão ir para o lugar errado ou não fazer nada.
+  const consulta = ultimaConsulta(base);
   const voltar = (e: MouseEvent) => {
-    // Volta para a busca como ela estava, quando se chegou por ela.
-    if (document.referrer.startsWith(window.location.origin + base)) {
+    if (window.history.length > 1 && document.referrer === window.location.origin + consulta) {
       e.preventDefault();
       window.history.back();
     }
   };
+
   const mostraSubtitulo = (CONFIG.exibir[registro.tipo] ?? []).includes('subtitulo');
 
   return (
     <article className="acervo-ficha">
-      <a className="acervo-voltar" href={base} onClick={voltar}>
+      <a className="acervo-voltar" href={consulta} onClick={voltar}>
         ← Voltar à consulta
       </a>
       <header className="cabeca">

@@ -93,3 +93,26 @@ export function useDica() {
   ) : null;
   return { mostrar, esconder, elemento };
 }
+
+// A última consulta (com busca, filtros e ordem), para o "Voltar à consulta" da ficha
+// devolver a pessoa ao mesmo ponto, mesmo depois de passar por várias fichas.
+// Guardada só nesta aba; sem armazenamento (navegação privada), volta à consulta vazia.
+const CHAVE_CONSULTA = 'acervo:ultima-consulta';
+
+export function lembrarConsulta(endereco: string) {
+  try {
+    window.sessionStorage.setItem(CHAVE_CONSULTA, endereco);
+  } catch {
+    // sem armazenamento: o botão volta para a consulta sem filtros
+  }
+}
+
+export function ultimaConsulta(base: string): string {
+  try {
+    const salvo = window.sessionStorage.getItem(CHAVE_CONSULTA);
+    if (salvo && (salvo === base || salvo.startsWith(`${base}?`))) return salvo;
+  } catch {
+    // idem
+  }
+  return base;
+}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CONFIG } from '../../acervo/config';
 import { destacar, trechoDe, voceQuisDizer, type Pedaco } from '../../acervo/busca';
 import { buscar, consultar, contarFaceta, contarTipos, titulosLigados, visivel, type Indice, type Ordem, type Pedido } from '../../acervo/dados';
-import { Selo, Vistas, enderecoDe, resumoDe } from './comum';
+import { Selo, Vistas, enderecoDe, lembrarConsulta, resumoDe } from './comum';
 
 const POR_VEZ = 50;
 const VALORES_VISIVEIS = 8;
@@ -42,6 +42,7 @@ function gravarPedido(pedido: Pedido, ordem: Ordem | null) {
   for (const [faceta, valores] of Object.entries(pedido.filtros)) valores.forEach((v) => p.append(faceta, v));
   const busca = p.toString();
   window.history.replaceState(null, '', busca ? `?${busca}` : window.location.pathname);
+  lembrarConsulta(window.location.pathname + window.location.search);
 }
 
 export default function Consulta({ indice, base }: { indice: Indice; base: string }) {
