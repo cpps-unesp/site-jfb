@@ -1,0 +1,52 @@
+"""Põe a exportação do CollectiveAccess no site: public/static/acervo/.
+
+  python3 -I acervo/preparar.py <acervo.json> <pasta com as imagens copiadas>
+
+A pasta das imagens é a raiz do Providence copiada com tar (os caminhos listados
+em "imagens" na exportação, como media/jfb/images/0/...). Os arquivos ganham o
+nome que os registros usam (rep-12-large.jpg). Sai com erro se faltar imagem, se
+o formato não for o esperado ou se um registro apontar para outro que não veio.
+
+public/static/acervo/ não vai para o git: é gerado a cada exportação.
+"""
+import json
+import shutil
+import sys
+from pathlib import Path
+
+DESTINO = Path(__file__).resolve().parent.parent / 'public' / 'static' / 'acervo'
+
+
+def main(exportacao: Path, midia: Path) -> int:
+    dados = json.loads(exportacao.read_text(encoding='utf-8'))
+    if dados.get('formato') != 'acervo-ca/1':
+        print(f'formato inesperado: {dados.get("formato")!r}', file=sys.stderr)
+        return 1
+    imagens = dados.pop('imagens')
+    idnos = {r['idno'] for r in dados['registros']}
+    soltas = sorted({l['para'] for r in dados['registros'] for l in r['ligacoes']} - idnos)
+    if soltas:
+        print(f'{len(soltas)} ligações para registros que não vieram, por exemplo {soltas[:3]}', file=sys.stderr)
+        return 1
+    usadas = {i[c] for r in dados['registros'] for i in r['imagens'] for c in ('arquivo', 'miniatura') if c in i}
+    faltam = sorted(n for n in usadas if n not in imagens or not (midia / imagens[n]).is_file())
+    if faltam:
+        print(f'{len(faltam)} imagens sem arquivo, por exemplo {faltam[:3]}', file=sys.stderr)
+        return 1
+
+    pasta_imagens = DESTINO / 'imagens'
+    if DESTINO.exists():
+        shutil.rmtree(DESTINO)
+    pasta_imagens.mkdir(parents=True)
+    for nome in sorted(usadas):
+        shutil.copyfile(midia / imagens[nome], pasta_imagens / nome)
+    (DESTINO / 'dados.json').write_text(json.dumps(dados, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f'{len(dados["registros"])} registros e {len(usadas)} imagens em {DESTINO}')
+    return 0
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 3:
+        print(__doc__, file=sys.stderr)
+        sys.exit(2)
+    sys.exit(main(Path(sys.argv[1]), Path(sys.argv[2])))

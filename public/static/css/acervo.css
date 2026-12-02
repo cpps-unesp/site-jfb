@@ -1,0 +1,64 @@
+/* Interface do acervo (src/components/acervo/), com as cores e a fonte do site.css. */
+
+.acervo-aviso { border: 1px dashed var(--linha); padding: 1.25rem; color: var(--texto-suave); max-width: var(--largura-texto); }
+.acervo-link { font: inherit; font-size: 0.95rem; background: none; border: 0; padding: 0; color: var(--azul); text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; justify-self: start; }
+.acervo-mais { font: inherit; font-size: 0.95rem; color: var(--azul); background: none; border: 1px solid var(--azul); border-radius: 999px; padding: 0.35rem 1rem; cursor: pointer; margin-top: 1.25rem; }
+.acervo-mais:hover, .acervo-link:hover { color: #a9e2e2; }
+.n { color: var(--texto-suave); font-variant-numeric: tabular-nums; font-size: 0.85em; margin-left: 0.3rem; }
+
+/* busca e abas */
+.acervo-busca input { width: 100%; background: var(--painel); color: var(--texto); border: 1px solid var(--linha); border-radius: 999px; padding: 0.7rem 1.1rem; font: inherit; font-size: 1.1rem; }
+.acervo-busca input::placeholder { color: var(--texto-suave); }
+.acervo-busca input:focus-visible, .acervo-abas button:focus-visible, .acervo-filtros input:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.acervo-abas { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 1.75rem; }
+.acervo-abas button { font: inherit; font-size: 0.95rem; color: var(--texto); background: none; border: 1px solid var(--linha); border-radius: 999px; padding: 0.3rem 0.85rem; cursor: pointer; }
+.acervo-abas button[aria-pressed='true'] { background: #10302f; border-color: var(--azul); }
+
+/* filtros à esquerda, resultados à direita */
+.acervo-grade { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2.25rem; }
+@media (max-width: 1100px) { .acervo-grade { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
+.acervo-filtros { display: grid; gap: 1.4rem; align-content: start; }
+.acervo-filtros fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
+.acervo-filtros legend { font-weight: 600; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-suave); margin-bottom: 0.35rem; }
+.acervo-filtros label { display: flex; gap: 0.5rem; align-items: baseline; cursor: pointer; font-size: 0.98rem; line-height: 1.3; }
+.acervo-filtros label .n { margin-left: auto; }
+.acervo-filtros input { accent-color: var(--vinho); }
+
+.acervo-resultados { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.acervo-resultados li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 1rem; border-top: 1px solid var(--linha); padding-top: 0.85rem; }
+.acervo-resultados img, .acervo-sem-imagem { width: 4.5rem; height: 4.5rem; object-fit: cover; background: var(--painel); display: block; }
+.acervo-resultados p { margin: 0.25rem 0 0; color: var(--texto-suave); font-size: 0.97rem; }
+.acervo-nome { color: var(--texto); font-size: 1.15rem; text-decoration: none; margin-right: 0.6rem; }
+.acervo-nome:hover { color: var(--azul); text-decoration: underline; }
+
+/* selo do tipo de registro */
+.acervo-selo { display: inline-block; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; padding: 0.12rem 0.5rem; border-radius: 4px; vertical-align: 0.15em; white-space: nowrap; }
+.acervo-selo-vinho { background: #3a141b; color: #f0b5bd; }
+.acervo-selo-azul { background: #10302f; color: var(--azul); }
+.acervo-selo-lilas { background: #2a2433; color: #cdbdf0; }
+.acervo-selo-ocre { background: #2d2717; color: #e6cf8f; }
+.acervo-selo-cinza { background: #22201f; color: var(--texto-suave); }
+
+/* ficha */
+.acervo-ficha { max-width: 52rem; }
+.acervo-voltar { display: inline-block; margin-bottom: 1.5rem; }
+.acervo-ficha .cabeca h1 { margin-top: 0.6rem; }
+.acervo-imagens { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0 0 2rem; }
+.acervo-imagens figure { margin: 0; max-width: 100%; }
+.acervo-imagens img { max-height: 26rem; width: auto; border: 1px solid var(--linha); background: #fff; display: block; }
+.acervo-imagens figcaption { color: var(--texto-suave); font-size: 0.92rem; margin-top: 0.35rem; }
+.acervo-dados { display: grid; gap: 0.6rem; margin: 0 0 2rem; }
+.acervo-dados > div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 0 1.25rem; }
+@media (max-width: 640px) { .acervo-dados > div { grid-template-columns: minmax(0, 1fr); } }
+.acervo-dados dt { color: var(--texto-suave); font-size: 0.95rem; padding-top: 0.1rem; }
+.acervo-dados dd { margin: 0; grid-column: 2; }
+@media (max-width: 640px) { .acervo-dados dd { grid-column: 1; } }
+.acervo-ligacoes h2, .acervo-citar h2 { font-size: 0.85rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-suave); margin: 2rem 0 0.6rem; }
+.acervo-ligacoes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.acervo-ligacoes li { border: 1px solid var(--linha); border-radius: 999px; padding: 0.2rem 0.75rem; display: inline-flex; gap: 0.45rem; align-items: baseline; }
+.acervo-ligacoes li:hover { border-color: var(--azul); }
+.acervo-ligacoes a { text-decoration: none; }
+.acervo-ligacoes small { color: var(--texto-suave); font-size: 0.78rem; }
+.acervo-citar { border: 1px solid var(--linha); padding: 0 1.1rem 1.1rem; margin-top: 2.5rem; }
+.acervo-citar h2 { margin-top: 1rem; }
+.acervo-citar p { margin: 0; overflow-wrap: anywhere; }

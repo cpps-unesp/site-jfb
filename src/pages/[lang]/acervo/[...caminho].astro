@@ -1,0 +1,19 @@
+---
+// Interface pública do acervo: /pt/acervo (consulta) e /pt/acervo/fonte/404 (ficha).
+// Os registros vêm da exportação do CollectiveAccess (public/static/acervo/,
+// gerada por acervo/preparar.py) e a busca roda no navegador.
+import Base from '../../../layouts/Base.astro';
+import Acervo from '../../../components/acervo/Acervo';
+import { ehIdioma } from '../../../lib/i18n';
+import { CONFIG } from '../../../acervo/config';
+
+const { lang, caminho = '' } = Astro.params;
+if (!ehIdioma(lang)) return new Response(null, { status: 404 });
+---
+
+<Base lang={lang} titulo={caminho ? undefined : CONFIG.nome} secao="banco-de-dados">
+  <link rel="stylesheet" href="/static/css/acervo.css" />
+  <link rel="preload" href={CONFIG.dados} as="fetch" crossorigin />
+  <Acervo client:only="react" lang={lang} caminho={caminho} />
+  <noscript><p>A consulta ao acervo precisa de JavaScript ligado no navegador.</p></noscript>
+</Base>

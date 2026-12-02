@@ -9,8 +9,9 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "seed:check": "emdash seed seed/seed.json --validate",
-    "ci": "npm run seed:check && astro sync && npm run typecheck && npm run build",
-    "astro": "astro"
+    "ci": "npm run seed:check && npm test && astro sync && npm run typecheck && npm run build",
+    "astro": "astro",
+    "test": "node --test acervo/*.test.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.8",

@@ -42,3 +42,6 @@ data.db*
 uploads/
 migracao/.cache/
 __pycache__/
+
+# exportação do acervo (acervo/preparar.py): gerada a cada exportação, fora do git
+public/static/acervo/

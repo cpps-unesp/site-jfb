@@ -39,6 +39,11 @@ const titulo = lista ? tituloLista(lista, lang) : pagina!.titulo;
         <div class="prosa" {...pagina.edit?.conteudo}>
           <PortableText value={pagina.conteudo} />
         </div>
+        {slug === 'banco-de-dados' && (
+          <p class="mais">
+            <a class="botao" href={`/${lang}/acervo`}>Consultar o banco de dados →</a>
+          </p>
+        )}
       </article>
     )
   }
