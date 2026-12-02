@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { CONFIG } from '../../acervo/config';
-import { caminhoDe, valoresDe } from '../../acervo/dados';
+import { caminhoDe, ligacoesVisiveis, valoresDe, visivel } from '../../acervo/dados';
 import type { Exportacao, Registro } from '../../acervo/formato';
 
 export function rotuloTipo(dados: Exportacao, tipo: string): string {
@@ -20,11 +20,12 @@ export function enderecoDe(base: string, registro: Registro): string {
 export function resumoDe(registro: Registro, porIdno: Map<string, Registro>): string {
   const partes: string[] = [];
   for (const campo of CONFIG.resumo) {
+    if (!visivel(CONFIG, registro.tipo, campo)) continue;
     const [primeiro] = valoresDe(registro, campo);
     if (primeiro && !partes.includes(primeiro)) partes.push(primeiro);
   }
   const acervos = registro.ligacoes
-    .filter((l) => l.codigo === 'acervo')
+    .filter((l) => l.codigo === 'acervo' && ligacoesVisiveis(CONFIG, registro.tipo).has('acervo'))
     .map((l) => porIdno.get(l.para)?.titulo)
     .filter((t): t is string => !!t && registro.tipo !== 'acervo');
   if (acervos.length) partes.push(`acervo ${[...new Set(acervos)].join(', ')}`);

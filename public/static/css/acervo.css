@@ -162,3 +162,10 @@
 .acervo-contagem .meta { margin: 0; }
 .acervo-contagem label { color: var(--texto-suave); font-size: 0.9rem; }
 .acervo-contagem select { font: inherit; font-size: 0.92rem; color: var(--texto); background: var(--painel); border: 1px solid var(--linha); border-radius: 6px; padding: 0.2rem 0.4rem; }
+
+/* ligações dentro da lista de dados da ficha, na ordem do site antigo */
+.acervo-ligados { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.acervo-ligados li { border: 1px solid var(--linha); border-radius: 999px; padding: 0.15rem 0.7rem; display: inline-flex; gap: 0.45rem; align-items: baseline; }
+.acervo-ligados li:hover { border-color: var(--azul); }
+.acervo-ligados a { text-decoration: none; }
+.acervo-ligados small { color: var(--texto-suave); font-size: 0.78rem; }

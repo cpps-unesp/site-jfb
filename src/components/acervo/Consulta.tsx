@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CONFIG } from '../../acervo/config';
 import { destacar, trechoDe, voceQuisDizer, type Pedaco } from '../../acervo/busca';
-import { buscar, consultar, contarFaceta, contarTipos, titulosLigados, type Indice, type Ordem, type Pedido } from '../../acervo/dados';
+import { buscar, consultar, contarFaceta, contarTipos, titulosLigados, visivel, type Indice, type Ordem, type Pedido } from '../../acervo/dados';
 import { Selo, Vistas, enderecoDe, resumoDe } from './comum';
 
 const POR_VEZ = 50;
@@ -189,7 +189,7 @@ export default function Consulta({ indice, base }: { indice: Indice; base: strin
               {resultados.slice(0, mostrar).map((r) => {
                 const imagem = r.imagens[0];
                 const termos = achados?.get(r.idno)?.termos ?? [];
-                const trecho = termos.length ? trechoDe(r, termos, dados.campos, titulosLigados(r, porIdno), CONFIG.ocultos) : null;
+                const trecho = termos.length ? trechoDe(r, termos, dados.campos, titulosLigados(r, porIdno, CONFIG), [...CONFIG.ocultos, ...Object.keys(r.campos).filter((c) => !visivel(CONFIG, r.tipo, c))]) : null;
                 return (
                   <li key={r.idno}>
                     {imagem ? (

@@ -23,6 +23,14 @@ export interface Registro {
   campos: Record<string, Valor[]>;
   ligacoes: Ligacao[];
   imagens: Imagem[];
+  // O que não é imagem (PDF), para baixar. Exportações antigas não têm o campo.
+  arquivos?: Arquivo[];
+}
+
+export interface Arquivo {
+  arquivo: string;
+  nome: string;
+  tipo: string;
 }
 
 // Ligação vista a partir do registro: "cita o periódico", "é citado em"...

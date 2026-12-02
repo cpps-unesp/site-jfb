@@ -70,9 +70,11 @@ function arquivo_no_site($rid, $versao, $caminho, $raiz, &$saida) {
 	return $nome;
 }
 
-// Imagens de um registro. Objetos têm representações próprias; entidades e acervos
-// recebem a imagem por uma relação com a representação (como na carga do JFB).
-function imagens_de($t, $tabela, $versao, $raiz, &$saida) {
+// Imagens e arquivos de um registro. Objetos têm representações próprias; entidades e
+// acervos recebem a imagem por uma relação com a representação (como na carga do JFB).
+// Imagem vai na versão reduzida; o que não é imagem (um PDF) vai como arquivo original,
+// para baixar, como o "Arquivos" do site antigo.
+function midia_de($t, $tabela, $versao, $raiz, &$saida) {
 	$reps = [];
 	if (method_exists($t, 'getRepresentations') && $tabela === 'ca_objects') {
 		foreach (($t->getRepresentations([$versao], null, ['checkAccess' => PUBLICO]) ?: []) as $r) {
@@ -84,9 +86,21 @@ function imagens_de($t, $tabela, $versao, $raiz, &$saida) {
 		}
 	}
 	$lista = [];
+	$arquivos = [];
 	foreach (array_unique($reps) as $rid) {
 		$rep = new ca_object_representations($rid);
 		if (!$rep->getPrimaryKey() || !in_array((int)$rep->get('access'), PUBLICO, true)) { continue; }
+		$tipo_midia = (string)($rep->getMediaInfo('media', 'original')['MIMETYPE'] ?? '');
+		if ($tipo_midia !== '' && !str_starts_with($tipo_midia, 'image/')) {
+			$original = $rep->getMediaPath('media', 'original');
+			if (!$original || !is_file($original)) { avisar("sem arquivo original na representação {$rid}"); continue; }
+			$arquivos[] = [
+				'arquivo' => arquivo_no_site($rid, 'original', $original, $raiz, $saida),
+				'nome' => limpo($rep->get('original_filename')),  // vazio quando a carga não guardou o nome
+				'tipo' => $tipo_midia,
+			];
+			continue;
+		}
 		$caminho = $rep->getMediaPath('media', $versao);
 		if (!$caminho || !is_file($caminho)) { avisar("sem arquivo {$versao} na representação {$rid}"); continue; }
 		$info = $rep->getMediaInfo('media', $versao) ?: [];
@@ -100,7 +114,7 @@ function imagens_de($t, $tabela, $versao, $raiz, &$saida) {
 		if ($mini && is_file($mini)) { $item['miniatura'] = arquivo_no_site($rid, MINIATURA, $mini, $raiz, $saida); }
 		$lista[] = $item;
 	}
-	return $lista;
+	return [$lista, $arquivos];
 }
 
 foreach ($tabelas as $tabela) {
@@ -148,13 +162,15 @@ foreach ($tabelas as $tabela) {
 			}
 		}
 
+		[$imagens, $arquivos] = midia_de($t, $tabela, $versao, $raiz, $saida);
 		$saida['registros'][] = [
 			'idno' => $t->get('idno'),
 			'tipo' => $tipo,
 			'titulo' => limpo($t->get("{$tabela}.preferred_labels")),
 			'campos' => $campos,
 			'ligacoes' => $ligacoes,
-			'imagens' => imagens_de($t, $tabela, $versao, $raiz, $saida),
+			'imagens' => $imagens,
+			'arquivos' => $arquivos,
 		];
 	}
 }

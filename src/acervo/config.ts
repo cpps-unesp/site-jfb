@@ -12,6 +12,11 @@ export interface Faceta {
   decada?: boolean;
 }
 
+// O que a ficha de um tipo de registro mostra, na ordem: um campo pelo código,
+// as ligações de um código de relação, ou os arquivos para baixar. O que não
+// está aqui não aparece no site (nem na busca, nos filtros e no resumo).
+export type ItemFicha = string | { ligacao: string } | { arquivos: true };
+
 export interface ConfigAcervo {
   nome: string;
   // Onde ficam os dados exportados e as imagens, servidos como arquivos estáticos.
@@ -29,6 +34,9 @@ export interface ConfigAcervo {
   datas: string[];
   // Campos que não aparecem na ficha.
   ocultos: string[];
+  exibir: Record<string, ItemFicha[]>;
+  // Bloco "Como citar" na ficha: acréscimo em relação ao site antigo, desligado até ser aprovado.
+  mostrarCitacao: boolean;
   citacao: string;
   // Leitura das fontes para a Rede e o Panorama: o que cada código de ligação
   // significa neste acervo, e de onde sai o ano de uma fonte.
@@ -70,6 +78,77 @@ export const CONFIG: ConfigAcervo = {
   distintivo: ['data_volume', 'volume', 'data_publicacao', 'cidade'],
   datas: ['data_volume', 'data_publicacao', 'data_entidade', 'registro_anual.ra_ano'],
   ocultos: ['nid_drupal'],
+  // Só o que o site antigo (Drupal) mostrava em cada tipo, na mesma ordem: levantado
+  // na configuração de exibição dos campos e do Display Suite, na cópia do banco de 27/11.
+  // As ligações vistas "do outro lado" (é citado em, foi mediador de, guarda, é
+  // suporte de) não apareciam e ficam de fora até alguém justificar.
+  exibir: {
+    fonte: [
+      'subtitulo',
+      'tipo_fonte',
+      'pais',
+      'estado',
+      'cidade',
+      { ligacao: 'suporte' },
+      { ligacao: 'entidade' },
+      'descricao',
+      { ligacao: 'acervo' },
+      'numero_paginas',
+      { ligacao: 'cita' },
+      { ligacao: 'mediador' },
+      { ligacao: 'produtor' },
+      { arquivos: true },
+      'link',
+    ],
+    suporte: [
+      'subtitulo',
+      'pais',
+      'estado',
+      'cidade',
+      'idioma',
+      { ligacao: 'acervo' },
+      'tombo',
+      'volume',
+      'data_publicacao',
+      'data_acervo',
+      'periodicidade',
+      'observacao',
+      { ligacao: 'entidade' },
+      { ligacao: 'mediador' },
+      { ligacao: 'produtor' },
+      { arquivos: true },
+      'link',
+      'data_volume',
+    ],
+    organizacao: [
+      'tipo_entidade',
+      'endereco',
+      'telefone',
+      'sexo',
+      'observacao',
+      { ligacao: 'acervo' },
+      { ligacao: 'entidade' },
+      'data_entidade',
+      { ligacao: 'relacionada' },
+      { arquivos: true },
+      'link',
+    ],
+    pessoa: [
+      'tipo_entidade',
+      'endereco',
+      'telefone',
+      'sexo',
+      'observacao',
+      { ligacao: 'acervo' },
+      { ligacao: 'entidade' },
+      'data_entidade',
+      { ligacao: 'relacionada' },
+      { arquivos: true },
+      'link',
+    ],
+    acervo: ['nome_completo'],
+  },
+  mostrarCitacao: false,
   citacao: 'Banco de Dados Jornais Franceses no Brasil. Unesp, Franca',
   analise: {
     tipoFonte: 'fonte',

@@ -29,6 +29,7 @@ def main(exportacao: Path, midia: Path) -> int:
         print(f'{len(soltas)} ligações para registros que não vieram, por exemplo {soltas[:3]}', file=sys.stderr)
         return 1
     usadas = {i[c] for r in dados['registros'] for i in r['imagens'] for c in ('arquivo', 'miniatura') if c in i}
+    usadas |= {a['arquivo'] for r in dados['registros'] for a in r.get('arquivos', [])}
     faltam = sorted(n for n in usadas if n not in imagens or not (midia / imagens[n]).is_file())
     if faltam:
         print(f'{len(faltam)} imagens sem arquivo, por exemplo {faltam[:3]}', file=sys.stderr)

@@ -60,6 +60,20 @@ export function decadasDe(registro: Registro, cfg: Pick<ConfigAcervo, 'datas'>):
   return [...decadas];
 }
 
+// O que a configuração deixa aparecer para um tipo de registro (ver CONFIG.exibir).
+export function camposVisiveis(cfg: Pick<ConfigAcervo, 'exibir'>, tipo: string): Set<string> {
+  return new Set((cfg.exibir[tipo] ?? []).filter((i): i is string => typeof i === 'string'));
+}
+
+export function ligacoesVisiveis(cfg: Pick<ConfigAcervo, 'exibir'>, tipo: string): Set<string> {
+  return new Set((cfg.exibir[tipo] ?? []).flatMap((i) => (typeof i === 'object' && 'ligacao' in i ? [i.ligacao] : [])));
+}
+
+// "campo" ou "campo.subcampo" visível neste tipo.
+export function visivel(cfg: Pick<ConfigAcervo, 'exibir'>, tipo: string, caminho: string): boolean {
+  return camposVisiveis(cfg, tipo).has(caminho.split('.')[0]);
+}
+
 export interface Indice {
   dados: Exportacao;
   porIdno: Map<string, Registro>;
@@ -67,8 +81,17 @@ export interface Indice {
   facetas: Map<string, Map<string, string[]>>;
 }
 
-export function titulosLigados(r: Registro, porIdno: Map<string, Registro>): string[] {
-  return [...new Set(r.ligacoes.map((l) => porIdno.get(l.para)?.titulo).filter((t): t is string => !!t))];
+// Títulos dos registros ligados que a ficha mostra.
+export function titulosLigados(r: Registro, porIdno: Map<string, Registro>, cfg: Pick<ConfigAcervo, 'exibir'>): string[] {
+  const codigos = ligacoesVisiveis(cfg, r.tipo);
+  return [
+    ...new Set(
+      r.ligacoes
+        .filter((l) => codigos.has(l.codigo))
+        .map((l) => porIdno.get(l.para)?.titulo)
+        .filter((t): t is string => !!t),
+    ),
+  ];
 }
 
 export function indexar(dados: Exportacao, cfg: ConfigAcervo): Indice {
@@ -82,25 +105,26 @@ export function indexar(dados: Exportacao, cfg: ConfigAcervo): Indice {
       id: r.idno,
       titulo: r.titulo,
       campos: Object.keys(r.campos)
-        .filter((c) => !cfg.ocultos.includes(c))
+        .filter((c) => !cfg.ocultos.includes(c) && visivel(cfg, r.tipo, c))
         .flatMap((c) => valoresDe(r, c))
         .join(' · '),
-      ligados: titulosLigados(r, porIdno).join(' · '),
+      ligados: titulosLigados(r, porIdno, cfg).join(' · '),
     })),
   );
   return { dados, porIdno, busca, facetas };
 }
 
 function valoresDaFaceta(r: Registro, f: Faceta, porIdno: Map<string, Registro>, cfg: ConfigAcervo): string[] {
+  // Filtros só com o que a ficha mostra: um campo escondido não vira filtro.
   const valores = new Set<string>();
-  for (const caminho of f.campos ?? []) valoresDe(r, caminho).forEach((v) => valores.add(v));
-  if (f.ligacao) {
+  for (const caminho of f.campos ?? []) if (visivel(cfg, r.tipo, caminho)) valoresDe(r, caminho).forEach((v) => valores.add(v));
+  if (f.ligacao && ligacoesVisiveis(cfg, r.tipo).has(f.ligacao)) {
     for (const l of r.ligacoes) {
       const alvo = porIdno.get(l.para);
       if (l.codigo === f.ligacao && alvo) valores.add(alvo.titulo);
     }
   }
-  if (f.decada) decadasDe(r, cfg).forEach((v) => valores.add(v));
+  if (f.decada) decadasDe(r, { datas: cfg.datas.filter((c) => visivel(cfg, r.tipo, c)) }).forEach((v) => valores.add(v));
   return [...valores];
 }
 

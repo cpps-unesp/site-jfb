@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import type { ConfigAcervo } from '../src/acervo/config.ts';
 import { destacar, radical, trechoDe, voceQuisDizer } from '../src/acervo/busca.ts';
 import { buscar, caminhoDe, consultar, contarFaceta, decadasDe, formatarValor, idnoDe, indexar, semAcento, valoresDe } from '../src/acervo/dados.ts';
+import { camposVisiveis, ligacoesVisiveis } from '../src/acervo/dados.ts';
 import type { Exportacao, Registro } from '../src/acervo/formato.ts';
 
 const cfg: ConfigAcervo = {
@@ -24,6 +25,13 @@ const cfg: ConfigAcervo = {
   distintivo: [],
   datas: ['data_volume', 'registro_anual.ra_ano'],
   ocultos: [],
+  exibir: {
+    fonte: ['cidade', 'data_volume', 'tipo_fonte', 'descricao', { ligacao: 'acervo' }, { ligacao: 'cita' }, { ligacao: 'mediador' }, { ligacao: 'suporte' }],
+    organizacao: ['endereco', 'registro_anual'],
+    suporte: ['data_volume'],
+    acervo: [],
+  },
+  mostrarCitacao: false,
   citacao: '',
   analise: {
     tipoFonte: 'fonte',
@@ -184,4 +192,17 @@ test('destaque e trecho mostram onde o termo apareceu', () => {
   assert.equal(trecho?.rotulo, 'Descrição');
   assert.ok(trecho?.pedacos.some((p) => p.marcado && p.texto === 'Garnier'));
   assert.equal(trechoDe(r, ['propaganda'], {}, [], []), null, 'termo no título dispensa o trecho');
+});
+
+test('o que a ficha não mostra também não entra na busca nem nos filtros', () => {
+  const cfgRestrito: ConfigAcervo = { ...cfg, exibir: { ...cfg.exibir, fonte: ['data_volume'] } };
+  assert.deepEqual([...camposVisiveis(cfgRestrito, 'fonte')], ['data_volume']);
+  assert.deepEqual([...ligacoesVisiveis(cfg, 'fonte')], ['acervo', 'cita', 'mediador', 'suporte']);
+  const indice = indexar(dados, cfgRestrito);
+  // "Rio de Janeiro" está no campo cidade da fonte, que esta configuração esconde
+  assert.equal(consultar(indice, 'janeiro')!.has('jfb.fonte.1'), false);
+  assert.deepEqual(contarFaceta(indice, { termo: '', tipo: 'fonte', filtros: {} }, null, 'cidade'), []);
+  // a ligação com o acervo também sumiu: nem busca pelo título do acervo, nem filtro
+  assert.equal(consultar(indice, 'fbn')!.has('jfb.fonte.1'), false);
+  assert.deepEqual(contarFaceta(indice, { termo: '', tipo: 'fonte', filtros: {} }, null, 'acervo'), []);
 });
