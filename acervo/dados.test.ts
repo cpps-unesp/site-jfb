@@ -24,6 +24,17 @@ const cfg: ConfigAcervo = {
   datas: ['data_volume', 'registro_anual.ra_ano'],
   ocultos: [],
   citacao: '',
+  analise: {
+    tipoFonte: 'fonte',
+    campoTipo: 'tipo_fonte',
+    campoCidade: 'cidade',
+    citado: 'cita',
+    mediador: 'mediador',
+    acervo: 'acervo',
+    suporte: 'suporte',
+    campoAnoSuporte: 'data_volume',
+    recortes: [],
+  },
 };
 
 const registro = (idno: string, tipo: string, titulo: string, campos: Registro['campos'], ligacoes: Registro['ligacoes'] = []): Registro => ({
@@ -97,4 +108,34 @@ test('faceta conta sem o próprio filtro e respeita os outros', () => {
   assert.deepEqual(contarFaceta(indice, pedido, 'cidade'), [['Rio de Janeiro', 2], ['São Paulo', 1]]);
   assert.deepEqual(contarFaceta(indice, pedido, 'decada'), [['1910–1919', 1]]);
   assert.deepEqual(contarFaceta(indice, { ...pedido, filtros: { cidade: [], decada: [], acervo: [] } }, 'acervo'), [['FBN', 1]]);
+});
+
+test('fonte ganha o ano do volume do suporte e a rede liga mediador a periódico', async () => {
+  const { fontesDe, montarRede } = await import('../src/acervo/analise.ts');
+  const comRede: Exportacao = {
+    ...dados,
+    registros: [
+      registro('jfb.fonte.10', 'fonte', 'Propaganda', { tipo_fonte: ['Propaganda'] }, [
+        { para: 'jfb.suporte.20', tipo: 'foi achada no suporte', codigo: 'suporte' },
+        { para: 'jfb.entidade.30', tipo: 'teve como mediador', codigo: 'mediador' },
+        { para: 'jfb.entidade.31', tipo: 'cita o periódico', codigo: 'cita' },
+      ]),
+      registro('jfb.fonte.11', 'fonte', 'Catálogo', {}, [
+        { para: 'jfb.entidade.30', tipo: 'teve como mediador', codigo: 'mediador' },
+        { para: 'jfb.entidade.31', tipo: 'cita o periódico', codigo: 'cita' },
+        { para: 'jfb.entidade.99', tipo: 'cita o periódico', codigo: 'cita' },
+      ]),
+      registro('jfb.suporte.20', 'suporte', 'Almanaque', { data_volume: ['1905-1906'] }),
+      registro('jfb.entidade.30', 'organizacao', 'Livraria Garnier', {}),
+      registro('jfb.entidade.31', 'organizacao', "L'Illustration", {}),
+    ],
+  };
+  const fontes = fontesDe(indexar(comRede, cfg), cfg);
+  assert.equal(fontes[0].ano, 1905);
+  assert.equal(fontes[1].ano, null);
+  // a ligação para um registro que não veio na exportação é ignorada
+  assert.deepEqual(fontes[1].citados, ['jfb.entidade.31']);
+  const rede = montarRede(fontes, 2);
+  assert.deepEqual(rede.arestas.map((a) => [a.mediador, a.periodico, a.fontes.length]), [['jfb.entidade.30', 'jfb.entidade.31', 2]]);
+  assert.equal(montarRede(fontes, 3).nos.length, 0);
 });

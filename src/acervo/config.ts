@@ -30,6 +30,20 @@ export interface ConfigAcervo {
   // Campos que não aparecem na ficha.
   ocultos: string[];
   citacao: string;
+  // Leitura das fontes para a Rede e o Panorama: o que cada código de ligação
+  // significa neste acervo, e de onde sai o ano de uma fonte.
+  analise: {
+    tipoFonte: string;
+    campoTipo: string;
+    campoCidade: string;
+    citado: string;
+    mediador: string;
+    acervo: string;
+    suporte: string;
+    campoAnoSuporte: string;
+    // Recortes da Rede: quais tipos de fonte cada um considera.
+    recortes: { id: string; rotulo: string; tipos?: string[]; exceto?: string[] }[];
+  };
 }
 
 export const CONFIG: ConfigAcervo = {
@@ -57,4 +71,21 @@ export const CONFIG: ConfigAcervo = {
   datas: ['data_volume', 'data_publicacao', 'data_entidade', 'registro_anual.ra_ano'],
   ocultos: ['nid_drupal'],
   citacao: 'Banco de Dados Jornais Franceses no Brasil. Unesp, Franca',
+  analise: {
+    tipoFonte: 'fonte',
+    campoTipo: 'tipo_fonte',
+    campoCidade: 'cidade',
+    citado: 'cita',
+    mediador: 'mediador',
+    acervo: 'acervo',
+    suporte: 'suporte',
+    campoAnoSuporte: 'data_volume',
+    recortes: [
+      { id: 'todas', rotulo: 'Todas as fontes' },
+      { id: 'comercio', rotulo: 'Comércio: propaganda e catálogos de livraria', tipos: ['Propaganda', 'Catálogo - Livraria'] },
+      { id: 'imprensa', rotulo: 'Jornais franceses publicados no Brasil', tipos: ['Jornal Francês Publicado no Brasil'] },
+      { id: 'biblioteca', rotulo: 'Catálogos de biblioteca', tipos: ['Catálogo - Biblioteca'] },
+      { id: 'sem-biblioteca', rotulo: 'Todas, menos catálogos de biblioteca', exceto: ['Catálogo - Biblioteca'] },
+    ],
+  },
 };

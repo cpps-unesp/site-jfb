@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { CONFIG } from '../../acervo/config';
 import { caminhoDe, valoresDe } from '../../acervo/dados';
 import type { Exportacao, Registro } from '../../acervo/formato';
@@ -28,4 +29,66 @@ export function resumoDe(registro: Registro, porIdno: Map<string, Registro>): st
     .filter((t): t is string => !!t && registro.tipo !== 'acervo');
   if (acervos.length) partes.push(`acervo ${[...new Set(acervos)].join(', ')}`);
   return partes.join(' · ');
+}
+
+// Navegação entre as três formas de ler o acervo.
+export function Vistas({ base, atual }: { base: string; atual: 'consulta' | 'rede' | 'panorama' }) {
+  const vistas = [
+    ['consulta', 'Consulta', base],
+    ['rede', 'Rede de circulação', `${base}/rede`],
+    ['panorama', 'Panorama', `${base}/panorama`],
+  ] as const;
+  return (
+    <nav className="acervo-vistas" aria-label="Formas de ler o acervo">
+      {vistas.map(([id, rotulo, href]) => (
+        <a key={id} href={href} aria-current={id === atual ? 'page' : undefined}>
+          {rotulo}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+// Largura de um elemento, para os gráficos em SVG acompanharem a tela.
+export function useLargura<T extends HTMLElement>(): [RefObject<T | null>, number] {
+  const ref = useRef<T | null>(null);
+  const [largura, setLargura] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new ResizeObserver(([e]) => setLargura(Math.round(e.contentRect.width)));
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return [ref, largura];
+}
+
+export interface Dica {
+  titulo: string;
+  linhas: string[];
+  x: number;
+  y: number;
+}
+
+// Caixa de detalhe ao passar o mouse (ou focar pelo teclado) numa marca do gráfico.
+export function useDica() {
+  const [dica, setDica] = useState<Dica | null>(null);
+  const mostrar = (ev: { clientX?: number; clientY?: number; currentTarget: Element }, titulo: string, linhas: string[]) => {
+    const caixa = ev.currentTarget.getBoundingClientRect();
+    setDica({ titulo, linhas, x: ev.clientX ?? caixa.right, y: ev.clientY ?? caixa.top });
+  };
+  const esconder = () => setDica(null);
+  const elemento = dica ? (
+    <div
+      className="acervo-dica"
+      role="status"
+      style={{ left: Math.min(dica.x + 14, window.innerWidth - 300), top: Math.min(dica.y + 14, window.innerHeight - 120) }}
+    >
+      <strong>{dica.titulo}</strong>
+      {dica.linhas.map((l, i) => (
+        <div key={i}>{l}</div>
+      ))}
+    </div>
+  ) : null;
+  return { mostrar, esconder, elemento };
 }

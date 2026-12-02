@@ -9,9 +9,11 @@ import { CONFIG } from '../../../acervo/config';
 
 const { lang, caminho = '' } = Astro.params;
 if (!ehIdioma(lang)) return new Response(null, { status: 404 });
+// A ficha põe o título do registro depois de carregar os dados.
+const titulo = { '': CONFIG.nome, rede: 'Rede de circulação', panorama: 'Panorama do banco' }[caminho];
 ---
 
-<Base lang={lang} titulo={caminho ? undefined : CONFIG.nome} secao="banco-de-dados">
+<Base lang={lang} titulo={titulo} secao="banco-de-dados">
   <link rel="stylesheet" href="/static/css/acervo.css" />
   <link rel="preload" href={CONFIG.dados} as="fetch" crossorigin />
   <Acervo client:only="react" lang={lang} caminho={caminho} />

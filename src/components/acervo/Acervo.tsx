@@ -4,10 +4,13 @@ import { idnoDe, indexar, type Indice } from '../../acervo/dados';
 import type { Exportacao } from '../../acervo/formato';
 import Consulta from './Consulta';
 import Ficha from './Ficha';
+import Panorama from './Panorama';
+import Rede from './Rede';
 
 interface Props {
   lang: string;
-  // O que vem depois de /<idioma>/acervo/: vazio na consulta, "fonte/404" na ficha.
+  // O que vem depois de /<idioma>/acervo/: vazio na consulta, "rede", "panorama"
+  // ou o registro ("fonte/404") na ficha.
   caminho: string;
 }
 
@@ -40,6 +43,8 @@ export default function Acervo({ lang, caminho }: Props) {
   if (erro) return <p className="acervo-aviso">Não foi possível carregar o acervo. Recarregue a página.</p>;
   if (!indice) return <p className="acervo-aviso" aria-live="polite">Carregando o acervo…</p>;
   if (!caminho) return <Consulta indice={indice} base={base} />;
+  if (caminho === 'rede') return <Rede indice={indice} base={base} />;
+  if (caminho === 'panorama') return <Panorama indice={indice} base={base} />;
 
   const registro = indice.porIdno.get(idnoDe(caminho, CONFIG));
   if (!registro) {

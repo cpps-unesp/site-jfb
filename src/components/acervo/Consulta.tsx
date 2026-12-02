@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CONFIG } from '../../acervo/config';
 import { buscar, contarFaceta, contarTipos, type Indice, type Pedido } from '../../acervo/dados';
-import { Selo, enderecoDe, resumoDe } from './comum';
+import { Selo, Vistas, enderecoDe, resumoDe } from './comum';
 
 const POR_VEZ = 50;
 const VALORES_VISIVEIS = 8;
@@ -54,6 +54,7 @@ export default function Consulta({ indice, base }: { indice: Indice; base: strin
 
   return (
     <section className="acervo">
+      <Vistas base={base} atual="consulta" />
       <header className="cabeca">
         <h1>{CONFIG.nome}</h1>
         <p className="meta">
