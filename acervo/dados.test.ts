@@ -1,4 +1,4 @@
-// Testes da busca e da formatação do acervo: node --test acervo/
+// Testes da busca e da formatação do acervo: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ConfigAcervo } from '../src/acervo/config.ts';
