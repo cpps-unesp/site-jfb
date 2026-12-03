@@ -46,10 +46,16 @@ Num terminal com o repositório, logado na conta escolhida (`npx wrangler login`
 
 ## Domínio jfb.franca.unesp.br
 
-O domínio é da Unesp, e hoje aponta para o servidor Drupal dentro da unespNET. A troca depende da TI de Franca:
+O domínio é da Unesp, e hoje aponta para o servidor Drupal dentro da unespNET (A 200.145.119.87). O esquema é o mesmo do `cpps.franca.unesp.br` e do TransfoPress (guia completo em `docs/dominio-unesp.md` do repositório `cpps-unesp/site-transfopress`):
 
-- **Custom hostname (Cloudflare for SaaS)**, como o CPPS faz com `cppsunesp.org`: a TI cria um CNAME de `jfb.franca.unesp.br` para o endereço indicado pela Cloudflare e um registro TXT de validação.
-- Depois, no admin: Settings → General → **Change domain** → `jfb.franca.unesp.br`. Cada pessoa, ainda logada no workers.dev, usa **Continue on jfb.franca.unesp.br** e cria uma passkey no domínio. Quando todos entrarem pelo domínio, acrescente `"workers_dev": false` ao `wrangler.jsonc`.
+1. **Na zona `cppsunesp.org` da Cloudflare** (nada muda no ar enquanto a TI não mexer no DNS):
+   - registro `jfb-site`, cópia do registro principal de `proxy.cppsunesp.org`, com proxy ligado, mais os seis CAA de `proxy` (`issue` e `issuewild` para `letsencrypt.org`, `pki.goog; cansignhttpexchanges=yes` e `ssl.com`);
+   - custom hostname para `novo-jfb.franca.unesp.br` (teste) e para `jfb.franca.unesp.br`, com validação HTTP;
+   - rotas `novo-jfb.franca.unesp.br/*` e `jfb.franca.unesp.br/*` para o Worker `jfb-site`, que já estão no `wrangler.jsonc`.
+2. **Na TI da Unesp Franca:** primeiro o CNAME de teste `novo-jfb.franca.unesp.br` → `jfb-site.cppsunesp.org`; depois de conferido, a troca do registro A de `jfb.franca.unesp.br` por CNAME para `jfb-site.cppsunesp.org`. Não é preciso TXT: com o CNAME no lugar, o certificado sai por HTTP em alguns minutos.
+3. **Depois da troca definitiva:** no admin, Settings → General → **Change domain** → `jfb.franca.unesp.br` (com rota, a verificação automática falha: use **Use … anyway**). Cada pessoa, ainda logada no workers.dev, usa **Continue on jfb.franca.unesp.br** e cria uma passkey no domínio. Quando todos entrarem pelo domínio: apague a rota e o custom hostname de teste, e acrescente `"workers_dev": false` ao `wrangler.jsonc`.
+
+O token de deploy precisa, na zona `cppsunesp.org`, de **DNS: Edit**, **SSL and Certificates: Edit** e **Workers Routes: Edit**, além de **Workers Scripts: Edit** na conta. Sem **Workers Routes: Edit**, o deploy com as rotas do `wrangler.jsonc` falha.
 
 Os caminhos do site antigo (`/apresentacao`, `/noticias/<nome>`, `/node/<número>`, `/publicacoes/verbetes`) já são redirecionados no site novo, pela lista em `src/lib/redirecionamentos.json`.
 

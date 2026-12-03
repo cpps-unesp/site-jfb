@@ -21,6 +21,16 @@
     },
   ],
 
+  // Endereços da Unesp: a TI aponta o CNAME para jfb-site.cppsunesp.org, e a zona
+  // cppsunesp.org tem um custom hostname para cada nome (ver docs/deploy.md). É rota,
+  // e não custom domain, porque o nome não é de uma zona nossa. novo-jfb é o nome de
+  // teste: sai daqui (e da Cloudflare) depois da troca do endereço definitivo.
+  // O deploy com rotas precisa de "Workers Routes: Edit" na zona cppsunesp.org.
+  "routes": [
+    { "pattern": "novo-jfb.franca.unesp.br/*", "zone_name": "cppsunesp.org" },
+    { "pattern": "jfb.franca.unesp.br/*", "zone_name": "cppsunesp.org" },
+  ],
+
   // Imagens e arquivos enviados pelo admin.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "jfb-site-media" }],
 
