@@ -44,6 +44,9 @@ const pt = {
   naoEncontradaTexto: 'O endereço pode ter mudado com a nova versão do site. Comece pela página inicial.',
   voltarInicio: 'Voltar ao início',
   areaRestrita: 'Área restrita',
+  menu: 'Menu',
+  modoEscuro: 'Usar o modo escuro',
+  modoClaro: 'Usar o modo claro',
   apoio: 'Apoio',
   nomeCompleto: 'Jornais Franceses no Brasil',
   descricaoSite:
@@ -80,6 +83,9 @@ const en: Textos = {
   naoEncontradaTexto: 'The address may have changed with the new version of the site. Start from the home page.',
   voltarInicio: 'Back to home',
   areaRestrita: 'Restricted area',
+  menu: 'Menu',
+  modoEscuro: 'Switch to dark mode',
+  modoClaro: 'Switch to light mode',
   apoio: 'Support',
   nomeCompleto: 'French Newspapers in Brazil',
   descricaoSite:
@@ -114,6 +120,9 @@ const fr: Textos = {
   naoEncontradaTexto: "L'adresse a peut-être changé avec la nouvelle version du site. Commencez par la page d'accueil.",
   voltarInicio: "Retour à l'accueil",
   areaRestrita: 'Accès réservé',
+  menu: 'Menu',
+  modoEscuro: 'Passer en mode sombre',
+  modoClaro: 'Passer en mode clair',
   apoio: 'Soutien',
   nomeCompleto: 'Journaux français au Brésil',
   descricaoSite:

@@ -1,6 +1,7 @@
 ---
 import { IDIOMAS, LOCALE, textos, type Idioma } from '../lib/i18n';
 import { getAparencia, getMenuPrincipal } from '../lib/conteudo';
+import { TEMA } from '../lib/tema';
 
 interface Props {
   lang: Idioma;
@@ -28,7 +29,7 @@ const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split
 ---
 
 <!doctype html>
-<html lang={LOCALE[lang].html}>
+<html lang={LOCALE[lang].html} data-desenho={TEMA.nome}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -45,55 +46,94 @@ const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split
     {imagem && <meta property="og:image" content={imagem} />}
     <meta property="og:url" content={canonico} />
     <meta property="og:locale" content={LOCALE[lang].og} />
-    <meta name="theme-color" content="#0b0a0b" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content={TEMA.corBarraClara} />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content={TEMA.corBarraEscura} />
+    <!--
+      Modo claro ou escuro: segue o sistema, até a pessoa escolher no botão do topo; a
+      escolha fica neste navegador. Roda antes do CSS para a página não piscar.
+    -->
+    <script is:inline>
+      (() => {
+        const raiz = document.documentElement;
+        raiz.classList.add('js');
+        try {
+          const escolha = localStorage.getItem('tema');
+          if (escolha === 'claro' || escolha === 'escuro') raiz.dataset.tema = escolha;
+        } catch {
+          // sem armazenamento (navegação privada): segue o sistema
+        }
+      })();
+    </script>
     <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/static/fonts/josefin-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    {TEMA.fontes.map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
     <link rel="stylesheet" href="/static/css/site.css" />
   </head>
   <body>
     <a class="pular" href="#conteudo">{t.pular}</a>
-    <div class="moldura">
-      <header class="lateral">
+    <header class="topo">
+      <div class="topo-interno">
         <a class="marca" href={`/${lang}/`} aria-label={`${aparencia.nome}, ${t.paginaInicial}`}>
-          <span {...aparencia.edit?.title}>{aparencia.nome}</span>
+          <span class="marca-nome" {...aparencia.edit?.title}>{aparencia.nome}</span>
         </a>
-        <nav class="menu" aria-label={t.menuPrincipal}>
-          <ul>
+        <div class="ferramentas">
+          <nav class="idiomas" aria-label={t.idioma}>
             {
-              menu.map((item) => (
-                <li>
-                  <a
-                    href={item.url}
-                    aria-current={ativo(item.url) ? 'page' : undefined}
-                    rel={item.externo ? 'noopener' : undefined}
-                  >
-                    {item.rotulo}
-                  </a>
-                </li>
+              alternativos.map((a) => (
+                <a
+                  href={`/${a.lang}${resto || '/'}`}
+                  hreflang={LOCALE[a.lang].html}
+                  lang={LOCALE[a.lang].html}
+                  title={LOCALE[a.lang].nome}
+                  aria-current={a.lang === lang ? 'true' : undefined}
+                >
+                  {LOCALE[a.lang].sigla}
+                </a>
               ))
             }
-          </ul>
-        </nav>
-        <nav class="idiomas" aria-label={t.idioma}>
+          </nav>
+          <button
+            type="button"
+            class="tema-botao"
+            data-tema-botao
+            aria-pressed="false"
+            aria-label={t.modoEscuro}
+            data-rotulo-escuro={t.modoEscuro}
+            data-rotulo-claro={t.modoClaro}
+          >
+            <svg class="icone-lua" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+            </svg>
+            <svg class="icone-sol" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"></circle>
+              <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+            </svg>
+          </button>
+          <button type="button" class="menu-botao" aria-expanded="false" aria-controls="menu-principal">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+            </svg>
+            <span>{t.menu}</span>
+          </button>
+        </div>
+      </div>
+      <nav id="menu-principal" class="menu" aria-label={t.menuPrincipal}>
+        <ul>
           {
-            alternativos.map((a) => (
-              <a
-                href={`/${a.lang}${resto || '/'}`}
-                hreflang={LOCALE[a.lang].html}
-                lang={LOCALE[a.lang].html}
-                title={LOCALE[a.lang].nome}
-                aria-current={a.lang === lang ? 'true' : undefined}
-              >
-                {LOCALE[a.lang].sigla}
-              </a>
+            menu.map((item) => (
+              <li>
+                <a href={item.url} aria-current={ativo(item.url) ? 'page' : undefined} rel={item.externo ? 'noopener' : undefined}>
+                  {item.rotulo}
+                </a>
+              </li>
             ))
           }
-        </nav>
-      </header>
-      <main id="conteudo">
-        <slot />
-      </main>
-    </div>
+        </ul>
+      </nav>
+    </header>
+    <main id="conteudo" class="conteudo">
+      <slot />
+    </main>
     <footer class="rodape">
       <div class="apoio">
         <span class="rotulo">{t.apoio}</span>
@@ -108,5 +148,47 @@ const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split
         <a href="/_emdash/admin" rel="nofollow">{t.areaRestrita}</a>
       </div>
     </footer>
+    <script is:inline>
+      (() => {
+        const raiz = document.documentElement;
+        const escuroNoSistema = window.matchMedia('(prefers-color-scheme: dark)');
+        const botao = document.querySelector('[data-tema-botao]');
+        const atual = () => raiz.dataset.tema || (escuroNoSistema.matches ? 'escuro' : 'claro');
+        const mostrar = () => {
+          if (!botao) return;
+          const escuro = atual() === 'escuro';
+          botao.setAttribute('aria-pressed', String(escuro));
+          botao.setAttribute('aria-label', escuro ? botao.dataset.rotuloClaro : botao.dataset.rotuloEscuro);
+        };
+        botao?.addEventListener('click', () => {
+          const novo = atual() === 'escuro' ? 'claro' : 'escuro';
+          raiz.dataset.tema = novo;
+          try {
+            localStorage.setItem('tema', novo);
+          } catch {
+            // sem armazenamento: vale só nesta página
+          }
+          mostrar();
+        });
+        escuroNoSistema.addEventListener('change', mostrar);
+        mostrar();
+
+        // Menu recolhido no celular; aberto sempre que não há JavaScript.
+        const menuBotao = document.querySelector('.menu-botao');
+        const menu = document.getElementById('menu-principal');
+        menuBotao?.addEventListener('click', () => {
+          const aberto = menuBotao.getAttribute('aria-expanded') === 'true';
+          menuBotao.setAttribute('aria-expanded', String(!aberto));
+          menu?.toggleAttribute('data-aberto', !aberto);
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && menuBotao?.getAttribute('aria-expanded') === 'true') {
+            menuBotao.setAttribute('aria-expanded', 'false');
+            menu?.removeAttribute('data-aberto');
+            menuBotao.focus();
+          }
+        });
+      })();
+    </script>
   </body>
 </html>
