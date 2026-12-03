@@ -49,7 +49,7 @@ Num terminal com o repositório, logado na conta escolhida (`npx wrangler login`
 O domínio é da Unesp, e hoje aponta para o servidor Drupal dentro da unespNET (A 200.145.119.87). O esquema é o mesmo do `cpps.franca.unesp.br` e do TransfoPress (guia completo em `docs/dominio-unesp.md` do repositório `cpps-unesp/site-transfopress`):
 
 1. **Na zona `cppsunesp.org` da Cloudflare** (nada muda no ar enquanto a TI não mexer no DNS):
-   - registro `jfb-site`, cópia do registro principal de `proxy.cppsunesp.org`, com proxy ligado, mais os seis CAA de `proxy` (`issue` e `issuewild` para `letsencrypt.org`, `pki.goog; cansignhttpexchanges=yes` e `ssl.com`);
+   - registro `jfb-site`, cópia do registro principal de `proxy.cppsunesp.org` (em 03/12/2026, CNAME para `site-cpps.pages.dev`), com proxy ligado, mais os seis CAA de `proxy` (`issue` e `issuewild` para `letsencrypt.org`, `pki.goog; cansignhttpexchanges=yes` e `ssl.com`);
    - custom hostname para `novo-jfb.franca.unesp.br` (teste) e para `jfb.franca.unesp.br`, com validação HTTP;
    - rotas `novo-jfb.franca.unesp.br/*` e `jfb.franca.unesp.br/*` para o Worker `jfb-site`, que já estão no `wrangler.jsonc`.
 2. **Na TI da Unesp Franca:** primeiro o CNAME de teste `novo-jfb.franca.unesp.br` → `jfb-site.cppsunesp.org`; depois de conferido, a troca do registro A de `jfb.franca.unesp.br` por CNAME para `jfb-site.cppsunesp.org`. Não é preciso TXT: com o CNAME no lugar, o certificado sai por HTTP em alguns minutos.
