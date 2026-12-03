@@ -21,15 +21,12 @@
     },
   ],
 
-  // Endereços da Unesp: a TI aponta o CNAME para jfb-site.cppsunesp.org, e a zona
-  // cppsunesp.org tem um custom hostname para cada nome (ver docs/deploy.md). É rota,
-  // e não custom domain, porque o nome não é de uma zona nossa. novo-jfb é o nome de
-  // teste: sai daqui (e da Cloudflare) depois da troca do endereço definitivo.
-  // O deploy com rotas precisa de "Workers Routes: Edit" na zona cppsunesp.org.
-  "routes": [
-    { "pattern": "novo-jfb.franca.unesp.br/*", "zone_name": "cppsunesp.org" },
-    { "pattern": "jfb.franca.unesp.br/*", "zone_name": "cppsunesp.org" },
-  ],
+  // Endereços da Unesp (novo-jfb e jfb.franca.unesp.br): as rotas são criadas no painel,
+  // em Workers Routes da zona cppsunesp.org, e NÃO ficam aqui. No wrangler 4, com
+  // "routes" neste arquivo o deploy substitui todas as rotas do Worker e, sem
+  // "workers_dev" explícito, desliga o workers.dev, onde estão as passkeys do admin.
+  // Ver docs/deploy.md.
+  "workers_dev": true,
 
   // Imagens e arquivos enviados pelo admin.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "jfb-site-media" }],
