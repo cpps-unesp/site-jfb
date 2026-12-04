@@ -1,6 +1,6 @@
 /* Site Jornais Franceses no Brasil · proposta "Uma história em capítulos".
    A página inicial é uma leitura guiada, como os painéis de uma exposição ou uma
-   grande reportagem: abertura, sete capítulos numerados e uma barra que acompanha
+   grande reportagem: abertura, seis capítulos numerados e uma barra que acompanha
    a leitura. Papel quente, tinta azul e um vermelhão de tipografia; faixas de cor
    marcam o ritmo entre os capítulos. Títulos em Fraunces, texto em Instrument
    Sans (as duas com SIL Open Font License, servidas daqui). Contraste AA em todos
@@ -265,7 +265,7 @@ p { text-wrap: pretty; }
   max-width: var(--largura); margin: 0 auto; padding: 0.6rem var(--margem);
   display: flex; align-items: center; gap: 1rem 1.25rem; min-height: 4.5rem;
 }
-.marca { display: inline-flex; align-items: center; gap: 0.7rem; color: var(--texto); text-decoration: none; flex: 0 1 auto; min-height: 44px; }
+.marca { display: inline-flex; align-items: center; gap: 0.7rem; color: var(--texto); text-decoration: none; flex: 0 1 auto; min-height: 44px; order: 0; }
 .marca:hover { color: var(--texto); }
 .marca:hover .marca-nome { text-decoration: underline; text-decoration-thickness: 1px; }
 .marca-selo {
@@ -276,7 +276,8 @@ p { text-wrap: pretty; }
 }
 .marca-nome { font-family: var(--f-titulo); font-weight: 600; font-size: 1.2rem; line-height: 1.1; letter-spacing: -0.01em; }
 @media (min-width: 1200px) { .marca-nome { white-space: nowrap; } }
-.menu { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
+/* No HTML, as ferramentas vêm antes do menu (ordem do Tab no celular); aqui o menu passa para o meio. */
+.menu { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; order: 1; }
 .menu-nav ul { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 0.15rem; }
 .menu-nav a {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.55rem;
@@ -291,7 +292,7 @@ p { text-wrap: pretty; }
 }
 .idiomas a:hover { color: var(--texto); background: var(--realce-fundo); }
 .idiomas a[aria-current='true'] { color: var(--texto); box-shadow: inset 0 0 0 1.5px var(--campo-borda); }
-.ferramentas { display: flex; align-items: center; gap: 0.4rem; flex: none; }
+.ferramentas { display: flex; align-items: center; gap: 0.4rem; flex: none; order: 2; }
 .buscar-link, .tema-botao, .menu-botao {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   min-width: 44px; min-height: 44px; padding: 0 0.7rem;
@@ -345,7 +346,7 @@ p { text-wrap: pretty; }
   margin: 0 0 1.75rem; font-variation-settings: 'opsz' 144; text-wrap: balance;
 }
 .abertura-titulo .palavra { display: inline; }
-.abertura-titulo .palavra-2 { font-style: italic; font-weight: 300; color: var(--tinta-destaque); }
+.abertura-titulo .palavra-realce { font-style: italic; font-weight: 300; color: var(--tinta-destaque); }
 .abertura-chamada { font-size: clamp(1.15rem, 1.8vw, 1.4rem); line-height: 1.5; max-width: 34rem; color: var(--tinta-texto); margin: 0 0 2.25rem; }
 .abertura-acoes { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .abertura-acoes .botao:not(.botao-cheio) { color: var(--tinta-texto); }
@@ -353,7 +354,7 @@ p { text-wrap: pretty; }
 .abertura-imagem { position: relative; aspect-ratio: 400 / 420; width: 100%; max-width: 30rem; justify-self: end; }
 /* As folhas foram feitas para fundo claro (sombra cinza, cópias que se apagam no branco): voam dentro de um disco de papel. */
 .folhas { position: absolute; inset: 8% 4% 6% 8%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 42%, var(--abertura-disco-1) 0 58%, var(--abertura-disco-2) 100%); }
-.travessia { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.travessia { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .travessia-rota { stroke: var(--tinta-linha-forte); stroke-width: 2; stroke-dasharray: 2 9; stroke-linecap: round; }
 .travessia-ponto { fill: var(--tinta-destaque); }
 .travessia-rotulo { fill: var(--tinta-suave); font-family: var(--f-texto); font-size: 15px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -383,7 +384,10 @@ p { text-wrap: pretty; }
 .barra-capitulos ol {
   list-style: none; margin: 0 auto; max-width: var(--largura); padding: 0 var(--margem);
   display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; position: relative;
+  counter-reset: atalho;
 }
+.barra-capitulos li:not([hidden]) { counter-increment: atalho; }
+.bc-n::before { content: counter(atalho); }
 .barra-capitulos ol::-webkit-scrollbar { display: none; }
 .barra-capitulos li { flex: none; }
 .barra-capitulos a {
@@ -399,13 +403,22 @@ p { text-wrap: pretty; }
 }
 .barra-capitulos a[aria-current] .bc-n { background: var(--destaque); border-color: var(--destaque); color: var(--fundo); }
 .barra-progresso { position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--destaque); transform-origin: left; transform: scaleX(var(--progresso, 0)); }
-@media (max-width: 1199px) {
-  .barra-capitulos ol { mask-image: linear-gradient(90deg, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
+/* Quando a barra não cabe (o script marca data-rola), a borda direita esmaece: há mais capítulos de lado. */
+.barra-capitulos ol[data-rola] { mask-image: linear-gradient(90deg, #000 calc(100% - 3.5rem), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 3.5rem), transparent); }
+/* No celular e no tablet em pé, só o capítulo atual mostra o nome; os outros, o número (o nome continua para o leitor de tela). */
+@media (max-width: 860px) {
+  .barra-capitulos ol { gap: 0; justify-content: space-between; }
+  .barra-capitulos a { min-width: 44px; justify-content: center; padding: 0 0.35rem; gap: 0.4rem; }
+  .barra-capitulos a:not([aria-current]) .bc-rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .barra-capitulos a[aria-current] { padding: 0 0.5rem; }
 }
 
 /* ---------- capítulos ---------- */
 
-.capitulo { padding-block: clamp(4rem, 8vw, 7.5rem); scroll-margin-top: 3.4rem; }
+.leitura { counter-reset: capitulo; }
+.capitulo { padding-block: clamp(3.5rem, 7vw, 6.25rem); scroll-margin-top: 3.4rem; }
+.capitulo:not([hidden]) { counter-increment: capitulo; }
+.capitulo-numero::before { content: counter(capitulo, decimal-leading-zero); }
 .capitulo[hidden] { display: none; }
 .capitulo-interno { max-width: var(--largura); margin: 0 auto; padding-inline: var(--margem); }
 .capitulo-numero {
@@ -448,8 +461,8 @@ p { text-wrap: pretty; }
 .lede em { font-style: italic; color: var(--destaque); }
 .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin: 0; }
 
-/* capítulo 2: citação, diagrama e o texto sobre o banco */
-.citacao { margin: 2.5rem 0 0; }
+/* capítulo 1: a matéria da Agência FAPESP, como epígrafe */
+.citacao { margin: clamp(3rem, 6vw, 4.5rem) 0 0; max-width: 44rem; padding-top: 2rem; border-top: 1px solid var(--linha); }
 .citacao blockquote { margin: 0; position: relative; }
 .citacao blockquote::before { content: '“'; position: absolute; left: -0.05em; top: -0.35em; font-family: var(--f-titulo); font-size: 5rem; line-height: 1; color: var(--destaque); }
 .citacao p { font-family: var(--f-titulo); font-style: italic; font-weight: 350; font-size: 1.25rem; line-height: 1.45; margin: 0; padding-top: 2.4rem; }
@@ -457,6 +470,18 @@ p { text-wrap: pretty; }
 .citacao figcaption::before { content: '— '; }
 .texto-largo { max-width: var(--largura-texto); font-size: 1.1rem; line-height: 1.7; }
 .texto-largo p { margin: 0 0 1em; }
+
+/* capítulo 3: o banco, em três tempos: o que registra, quanto há, como consultar */
+.banco-registro { margin-bottom: clamp(3rem, 6vw, 4.5rem); }
+.banco-registro > h3, .tempo-titulo { font-size: clamp(1.5rem, 2.6vw, 2rem); margin: 0 0 1.5rem; }
+.texto-duplo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(2rem, 4vw, 3.5rem); font-size: 1.05rem; line-height: 1.7; }
+.texto-duplo p { margin: 0 0 1em; }
+@media (max-width: 860px) { .texto-duplo { grid-template-columns: minmax(0, 1fr); } }
+.banco-medida { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2.5rem clamp(2rem, 5vw, 4.5rem); align-items: start; padding-block: clamp(2rem, 4vw, 3rem); border-block: 1px solid var(--linha-forte); margin-bottom: clamp(2.5rem, 5vw, 3.5rem); }
+.banco-medida > [hidden] { display: none; }
+@media (max-width: 1000px) { .banco-medida { grid-template-columns: minmax(0, 1fr); } }
+.banco-uso { display: grid; gap: 1.75rem; }
+.banco-uso .portas { margin: 0; }
 
 .diagrama { margin: 0 0 2.5rem; }
 .diagrama figcaption { margin-top: 1rem; font-size: 0.92rem; color: var(--texto-suave); }
@@ -497,8 +522,7 @@ p { text-wrap: pretty; }
   .dia-esq .dia-seta::after { left: auto; right: -2px; border-left: 9px solid var(--campo-borda); border-right: 0; }
 }
 
-/* capítulo 3 e página do banco: busca, números, portas, explorar por */
-.banco-topo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; margin-bottom: 3rem; }
+/* capítulo 3 e página do banco: diagrama, busca, números, portas, explorar por */
 .busca-banco { display: flex; align-items: stretch; gap: 0.5rem; max-width: 52rem; background: var(--fundo); border: 2px solid var(--campo-borda); border-radius: 999px; padding: 0.35rem; }
 .busca-banco:focus-within { border-color: var(--link); box-shadow: 0 0 0 3px var(--ativo-fundo); }
 .busca-banco input {
@@ -514,9 +538,9 @@ p { text-wrap: pretty; }
 .busca-banco button:hover { background: var(--link-forte); }
 @media (max-width: 520px) { .busca-banco button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .busca-banco button { padding: 0 0.9rem; } .busca-banco input { font-size: 1rem; padding-left: 0.8rem; } }
 
-.numeros[hidden], .explorar[hidden], .periodicos[hidden] { display: none; }
+.numeros[hidden], .explorar[hidden], .periodicos[hidden], .tempo[hidden] { display: none; }
 .numeros { display: grid; gap: 1.5rem; }
-.numeros-grandes { display: flex; flex-wrap: wrap; gap: 1.25rem clamp(2rem, 5vw, 4rem); margin: 0; }
+.numeros-grandes { display: flex; flex-wrap: wrap; gap: 1.25rem clamp(1.75rem, 4vw, 3rem); margin: 0; }
 .numeros-grandes div { display: flex; flex-direction: column-reverse; }
 .numeros-grandes dd { margin: 0; font-family: var(--f-titulo); font-weight: 400; font-size: clamp(2.6rem, 5vw, 3.8rem); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
 .numeros-grandes dt { color: var(--texto-suave); font-size: 0.95rem; margin-top: 0.35rem; }
@@ -552,8 +576,6 @@ p { text-wrap: pretty; }
 .explorar-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem clamp(1.5rem, 3vw, 3rem); }
 .explorar-grupo h3, .explorar-grupo h4 { font-family: var(--f-texto); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--texto-suave); margin: 0 0 0.9rem; }
 .explorar-grupo[hidden] { display: none; }
-.explorar-tempo { grid-column: 1 / -1; }
-.explorar-dica { margin: -0.5rem 0 1rem; color: var(--texto-suave); font-size: 0.95rem; }
 @media (max-width: 900px) { .explorar-grade { grid-template-columns: minmax(0, 1fr); } }
 
 .fichas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.45rem; }
@@ -570,31 +592,24 @@ p { text-wrap: pretty; }
 .acervos a span:not(.n) { color: var(--texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acervos a:hover strong { text-decoration: underline; }
 
-/* linha do tempo: colunas no computador, linhas no celular (mesma marcação) */
-.linha-tempo { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; align-items: end; min-height: 13rem; border-bottom: 2px solid var(--campo-borda); }
-.linha-tempo a, .linha-tempo li > span { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; text-decoration: none; color: var(--texto); height: 100%; padding: 0 2px; border-radius: 6px 6px 0 0; }
-.linha-tempo li { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
-.lt-barra { order: 2; display: block; height: max(3px, calc(var(--v) * 9rem)); background: var(--destaque); border-radius: 4px 4px 0 0; }
+/* fontes por década: colunas em todas as larguras; na tela estreita, o ano aparece de duas em duas décadas (o leitor de tela ouve todas) */
+.linha-tempo { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; align-items: end; height: 13rem; border-bottom: 2px solid var(--campo-borda); }
+.linha-tempo li { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.lt-barra { order: 2; display: block; height: max(3px, calc(var(--v) * 9.5rem)); background: var(--destaque); border-radius: 4px 4px 0 0; }
 .vazio .lt-barra { background: transparent; }
 .lt-n { order: 1; text-align: center; font-size: 0.8rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; margin-bottom: 0.2rem; }
-.lt-ano { order: 3; text-align: center; font-size: 0.8rem; font-weight: 600; padding-top: 0.35rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
-.linha-tempo a:hover { background: var(--realce-fundo); }
-.linha-tempo a:hover .lt-ano { color: var(--link); text-decoration: underline; }
-.linha-tempo a:hover .lt-barra { background: var(--link); }
-.linha-tempo { margin-bottom: 1.8rem; }
-@media (max-width: 760px) {
-  .linha-tempo { grid-auto-flow: row; grid-auto-columns: auto; min-height: 0; border-bottom: 0; border-left: 2px solid var(--campo-borda); gap: 2px; }
-  .linha-tempo li { height: auto; }
-  .linha-tempo a, .linha-tempo li > span { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) 2.6rem; align-items: center; gap: 0.6rem; min-height: 32px; padding: 0 0.4rem; border-radius: 0 6px 6px 0; }
-  .lt-ano { order: 0; padding: 0; text-align: left; }
-  .lt-barra { order: 0; height: 12px; width: max(3px, calc(var(--v) * 100%)); border-radius: 0 4px 4px 0; }
-  .lt-n { order: 0; margin: 0; text-align: right; }
-  /* em linhas, cada década traz o rótulo: o salto de 1960 para 2010 já mostra o vazio */
-  .linha-tempo li.vazio { display: none; }
+.lt-ano { order: 3; position: relative; height: 0; }
+.lt-ano-texto { position: absolute; top: 0.45rem; left: 50%; transform: translateX(-50%); font-size: 0.8rem; font-weight: 600; color: var(--texto-suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tempo { padding-bottom: 1.6rem; }
+.tempo-link { margin: 1.6rem 0 0; }
+@media (max-width: 1150px) and (min-width: 1001px), (max-width: 600px) {
+  .linha-tempo li:nth-child(even) .lt-ano-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
+@media (max-width: 640px) { .lt-n { font-size: 0.72rem; } .linha-tempo { height: 11rem; } .lt-barra { height: max(3px, calc(var(--v) * 8rem)); } }
 
-/* capítulo 4 e página do banco: periódicos */
-.periodicos { display: grid; gap: clamp(2.5rem, 5vw, 4rem); }
+/* capítulo 2 e página do banco: periódicos */
+.periodicos { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(2.5rem, 5vw, 4rem); }
+.periodicos-galeria { min-width: 0; }
 .galeria { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2rem 1.25rem; }
 .galeria a { display: grid; gap: 0.35rem; color: var(--texto); text-decoration: none; }
 .galeria-moldura { display: block; aspect-ratio: 5 / 8; overflow: hidden; border-radius: 4px; background: #f1ebe0; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.6); }
@@ -608,19 +623,24 @@ p { text-wrap: pretty; }
 .galeria-destaque .galeria-titulo { font-size: 1.45rem; }
 @media (prefers-reduced-motion: reduce) { .galeria-moldura img { transition: none; } }
 @media (max-width: 1100px) { .galeria { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* No celular, a parede vira uma faixa que corre de lado (com o dedo ou com o Tab, que passa de capa em capa). */
 @media (max-width: 760px) {
-  .galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; }
-  .galeria-destaque { grid-row: auto; }
-  .galeria-destaque .galeria-moldura { height: auto; aspect-ratio: 5 / 7; }
-  .galeria li:nth-child(n + 10) { display: none; }
+  .galeria { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding: 0.25rem 0.25rem 1rem; margin-inline: -0.25rem; scrollbar-width: thin; }
+  .galeria li { flex: 0 0 min(58%, 15rem); scroll-snap-align: start; }
+  .galeria li.galeria-destaque { flex-basis: min(76%, 20rem); }
+  .galeria-destaque .galeria-moldura { height: auto; aspect-ratio: 5 / 8; }
+  .galeria-destaque .galeria-titulo { font-size: 1.2rem; }
 }
 .periodicos-citados { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); grid-template-rows: auto 1fr; gap: 1rem clamp(2rem, 4vw, 4rem); align-items: start; border-top: 1px solid var(--linha); padding-top: 2rem; }
 .periodicos-citados h2, .periodicos-citados h3 { margin: 0; font-size: clamp(1.5rem, 2.6vw, 2rem); }
 .citados { list-style: none; margin: 0; padding: 0; counter-reset: citado; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.5rem; grid-column: 2; grid-row: 1 / span 2; }
-.citados li { counter-increment: citado; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); column-gap: 0.5rem; padding: 0.7rem 0; border-bottom: 1px solid var(--linha); }
+.citados li { position: relative; counter-increment: citado; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); column-gap: 0.5rem; padding: 0.7rem 0; border-bottom: 1px solid var(--linha); }
 .citados li::before { content: counter(citado); grid-row: 1 / span 3; font-family: var(--f-titulo); font-style: italic; font-size: 1.6rem; line-height: 1; color: var(--destaque); }
 .citados a { font-family: var(--f-titulo); font-size: 1.08rem; font-weight: 500; text-decoration: none; color: var(--texto); line-height: 1.25; }
 .citados a:hover { color: var(--link); text-decoration: underline; }
+/* A linha inteira do periódico é o alvo do clique (e do toque). */
+.citados a::after { content: ''; position: absolute; inset: 0; }
+.citados li:hover a { color: var(--link); text-decoration: underline; }
 .citados-meta { font-size: 0.85rem; color: var(--texto-suave); }
 .citados-barra { display: block; height: 4px; width: calc(var(--v) * 100%); background: var(--destaque); border-radius: 2px; margin-top: 0.35rem; }
 .papeis { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.95rem; color: var(--texto-suave); }
@@ -630,14 +650,15 @@ p { text-wrap: pretty; }
 .papeis a:hover { border-color: var(--link); color: var(--link); }
 @media (max-width: 900px) { .periodicos-citados { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .citados { grid-template-columns: minmax(0, 1fr); grid-column: auto; grid-row: auto; } }
 
-/* capítulo 5 e página da equipe: rostos */
+/* capítulo 4 e página da equipe: rostos */
 .pessoa-destaque { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.75rem; align-items: center; margin-bottom: 2.75rem; }
-.pessoa-destaque img { width: 11rem; height: 11rem; object-fit: cover; border-radius: 50%; display: block; box-shadow: 0 0 0 6px var(--painel); }
+/* aspect-ratio, e não height: o estilo do componente de imagem do EmDash força height: auto. */
+.pessoa-destaque img { width: 11rem; aspect-ratio: 1; height: auto; object-fit: cover; border-radius: 50%; display: block; box-shadow: 0 0 0 6px var(--painel); }
 .pessoa-destaque h2, .pessoa-destaque h3 { margin: 0 0 0.4rem; font-size: clamp(1.6rem, 3vw, 2.2rem); }
-.pessoa-destaque h2 a, .pessoa-destaque h3 a { color: var(--texto); text-decoration: none; }
+.pessoa-destaque h2 a, .pessoa-destaque h3 a { color: var(--texto); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .pessoa-destaque h2 a:hover, .pessoa-destaque h3 a:hover { color: var(--link); text-decoration: underline; }
 .pessoa-destaque p { margin: 0; color: var(--texto-suave); max-width: 38rem; }
-.rostos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 1.75rem 1rem; }
+.rostos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr)); gap: 1.75rem 1rem; }
 .rostos a { display: grid; justify-items: center; gap: 0.6rem; text-align: center; color: var(--texto); text-decoration: none; font-weight: 550; font-size: 0.95rem; line-height: 1.3; }
 .rostos img { width: 100%; max-width: 8.5rem; aspect-ratio: 1; height: auto; object-fit: cover; border-radius: 50%; display: block; transition: transform 0.2s ease; }
 .rostos a:hover span { color: var(--link); text-decoration: underline; }
@@ -651,13 +672,13 @@ p { text-wrap: pretty; }
 .links-texto { list-style: none; margin: 2rem 0 0; padding: 1rem 0 0; border-top: 1px solid var(--linha); display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
 @media (max-width: 600px) {
   .pessoa-destaque { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 1.25rem; }
-  .pessoa-destaque img { width: 8.5rem; height: 8.5rem; }
+  .pessoa-destaque img { width: 8.5rem; }
   .rostos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 0.75rem; }
   .rostos a { font-size: 0.85rem; }
   .rostos-grandes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* capítulo 6 e lista de notícias: cartões e carrossel */
+/* capítulo 5 e lista de notícias: cartões e carrossel */
 .cartao article { position: relative; height: 100%; display: flex; flex-direction: column; background: var(--fundo); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; }
 .cartao:focus-within article { outline: 3px solid var(--link); outline-offset: 2px; }
 .cartao-imagem { aspect-ratio: 3 / 2; background: var(--painel); overflow: hidden; }
@@ -704,12 +725,15 @@ p { text-wrap: pretty; }
   .carrossel-posicao { min-width: 0; }
 }
 
-.mural { margin-top: clamp(3rem, 6vw, 4.5rem); border-top: 1px solid var(--linha-forte); padding-top: 2rem; }
-.mural h3 { margin: 0 0 1.25rem; font-size: clamp(1.5rem, 2.6vw, 2rem); }
-.mural .mural-notas { max-width: none; columns: 2 22rem; column-gap: 3rem; }
-.mural-notas p { break-inside: avoid; margin: 0 0 1.1rem; padding-left: 1.1rem; border-left: 3px solid var(--destaque); font-size: 1rem; line-height: 1.55; }
+/* As "Últimas Notícias" da Apresentação (as mais recentes) vêm primeiro, como notas num quadro; o carrossel da coleção vem depois. */
+.mural h3, .mais-noticias h3 { margin: 0 0 1.25rem; font-size: clamp(1.5rem, 2.6vw, 2rem); }
+.mural .mural-notas { max-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.mural .mural-notas p { margin: 0; padding: 1.1rem 1.2rem 1.2rem; background: var(--fundo); border: 1px solid var(--linha); border-top: 4px solid var(--destaque); border-radius: 0 0 10px 10px; font-size: 0.98rem; line-height: 1.55; }
+.mais-noticias { margin-top: clamp(3rem, 6vw, 4.5rem); border-top: 1px solid var(--linha-forte); padding-top: 2rem; }
+@media (max-width: 1000px) { .mural .mural-notas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .mural .mural-notas { grid-template-columns: minmax(0, 1fr); } }
 
-/* capítulo 7: publicações, verbetes e exposição */
+/* capítulo 6: publicações, verbetes e exposição */
 .publicacoes { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
 .pub-coluna h3 { margin: 0 0 1.1rem; font-size: 1.45rem; padding-bottom: 0.6rem; border-bottom: 2px solid var(--texto); }
 .pub-lista .prosa { font-size: 0.98rem; line-height: 1.55; }
@@ -724,7 +748,7 @@ p { text-wrap: pretty; }
 .exposicao { display: grid; gap: 0.5rem; }
 .exposicao img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--raio); display: block; }
 .exposicao h4 { margin: 0.5rem 0 0; font-size: 1.3rem; }
-.exposicao h4 a { color: var(--texto); text-decoration: none; }
+.exposicao h4 a { color: var(--texto); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .exposicao h4 a:hover { color: var(--link); text-decoration: underline; }
 @media (max-width: 1000px) { .publicacoes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .pub-lista { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .publicacoes { grid-template-columns: minmax(0, 1fr); } }
@@ -739,6 +763,14 @@ p { text-wrap: pretty; }
 .pagina-kicker { margin: 0 0 1rem; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .pagina-kicker a { color: var(--destaque); text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }
 .pagina-kicker a:hover { text-decoration: underline; }
+.nesta-secao { margin-top: 1.75rem; }
+.nesta-secao ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.nesta-secao a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 999px;
+  border: 1px solid var(--linha-forte); color: var(--texto); text-decoration: none; font-weight: 600; font-size: 0.95rem; background: var(--fundo);
+}
+.nesta-secao a:hover { border-color: var(--link); color: var(--link); }
+.nesta-secao a[aria-current='page'] { background: var(--texto); border-color: var(--texto); color: var(--fundo); }
 .pagina-lede { font-family: var(--f-titulo); font-weight: 350; font-size: clamp(1.25rem, 2.2vw, 1.7rem); line-height: 1.35; max-width: 44rem; margin: 1rem 0 0; }
 .pagina-cabeca .meta { margin: 1rem 0 0; }
 .meta { color: var(--texto-suave); font-size: 0.95rem; }
@@ -808,6 +840,7 @@ p { text-wrap: pretty; }
 .cabeca-banco .pagina-cabeca-interno { display: grid; gap: 1.75rem; padding-bottom: clamp(2.5rem, 5vw, 4rem); }
 .cabeca-banco .pagina-lede { margin: 0; }
 .cabeca-banco .busca-banco { margin-top: 0.5rem; }
+.cabeca-banco .banco-medida { margin: 0; padding-bottom: 0; border-bottom: 0; }
 .secao-banco { padding-block: clamp(3rem, 6vw, 5.5rem); }
 .secao-banco[hidden] { display: none; }
 .secao-banco > .secao-interno > .portas { margin: 0; }

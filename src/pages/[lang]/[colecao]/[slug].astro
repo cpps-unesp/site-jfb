@@ -6,6 +6,7 @@ import Base from '../../../layouts/Base.astro';
 import Intertitulo from '../../../components/narrativa/Intertitulo.astro';
 import { ehIdioma, formatarData, textos } from '../../../lib/i18n';
 import { getItem, resumoDe } from '../../../lib/conteudo';
+import { semLinksQuebrados } from '../../../lib/links';
 import { ehLista, tituloLista } from '../../../lib/rota';
 
 const { lang, colecao, slug } = Astro.params;
@@ -17,6 +18,8 @@ const meta = [colecao === 'pesquisadores' ? '' : item.autor, formatarData(item.d
 const ogImagem = item.imagem?.src ?? null;
 const nomeLista = tituloLista(colecao, lang);
 const retrato = colecao === 'pesquisadores' && !!item.imagem;
+// Links do texto para notícias e páginas que não existem mais viram texto (src/lib/links.ts).
+const conteudo = await semLinksQuebrados(item.conteudo);
 ---
 
 <Base lang={lang} titulo={item.titulo} secao={colecao} descricao={resumoDe(item)} ogImagem={ogImagem}>
@@ -43,7 +46,7 @@ const retrato = colecao === 'pesquisadores' && !!item.imagem;
           ))
       }
       <div class="prosa" {...item.edit?.conteudo}>
-        <PortableText value={item.conteudo} components={{ block: { h2: Intertitulo } }} />
+        <PortableText value={conteudo} components={{ block: { h2: Intertitulo } }} />
       </div>
     </div>
     <p class="voltar">

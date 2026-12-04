@@ -1,7 +1,8 @@
 ---
 // Como uma fonte se liga aos outros registros do banco, desenhado com caixas e
 // setas em HTML (o texto quebra linha sozinho nos três idiomas). Na leitura em
-// voz alta, a ordem é a da frase: "Fonte cita Periódico", "Fonte achada em Suporte".
+// voz alta, a ordem é a da frase: "Fonte cita Periódico", "indica Mediador",
+// "achada em Suporte".
 // As cores das bordas são as da Rede de circulação (fonte, periódico, mediador).
 import { textos, type Idioma } from '../../lib/i18n';
 
@@ -13,8 +14,8 @@ const { lang } = Astro.props;
 const t = textos(lang);
 const ligacoes: { classe: string; rotulo: string; titulo: string; sub: string; lado: 'dir' | 'esq' }[] = [
   { classe: 'periodico', rotulo: t.diaCita, titulo: t.diaPeriodico, sub: t.diaPeriodicoSub, lado: 'dir' },
-  { classe: 'mediador', rotulo: '', titulo: t.diaMediador, sub: t.diaMediadorSub, lado: 'dir' },
-  { classe: 'produtor', rotulo: '', titulo: t.diaProdutor, sub: t.diaProdutorSub, lado: 'dir' },
+  { classe: 'mediador', rotulo: t.diaIndica, titulo: t.diaMediador, sub: t.diaMediadorSub, lado: 'dir' },
+  { classe: 'produtor', rotulo: t.diaIndica, titulo: t.diaProdutor, sub: t.diaProdutorSub, lado: 'dir' },
   { classe: 'suporte', rotulo: t.diaAchadaEm, titulo: t.diaSuporte, sub: t.diaSuporteSub, lado: 'esq' },
   { classe: 'acervo', rotulo: t.diaGuardadaEm, titulo: t.diaAcervo, sub: t.diaAcervoSub, lado: 'esq' },
 ];

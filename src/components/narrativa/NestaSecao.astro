@@ -1,0 +1,48 @@
+---
+// As páginas que ficam atrás da mesma porta do menu (Apresentação, Créditos e
+// Tabelas; Publicações, Verbetes e Exposições), em abas sob o título. Assim a
+// página de Tabelas, que não está no topo, continua a um clique da Apresentação.
+import { getItem } from '../../lib/conteudo';
+import { textos, type Idioma } from '../../lib/i18n';
+import { ehLista, tituloLista } from '../../lib/rota';
+
+interface Props {
+  lang: Idioma;
+  // A primeira é a página da porta; as outras, as que ela agrupa (navegacao.ts).
+  slugs: string[];
+  atual: string;
+}
+
+const { lang, slugs, atual } = Astro.props;
+const t = textos(lang);
+const rotulos: Record<string, string> = { apresentacao: t.apresentacao, publicacoes: t.publicacoes };
+
+const itens = (
+  await Promise.all(
+    slugs.map(async (slug) => {
+      if (ehLista(slug)) return { slug, titulo: tituloLista(slug, lang) };
+      const pagina = await getItem('paginas', slug, lang).catch((erro: unknown) => {
+        console.error(`nesta seção: a página ${slug} não carregou`, erro);
+        return null;
+      });
+      return pagina ? { slug, titulo: pagina.titulo } : null;
+    }),
+  )
+).filter((i): i is { slug: string; titulo: string } => i !== null);
+---
+
+{
+  itens.length > 1 && (
+    <nav class="nesta-secao" aria-label={rotulos[slugs[0]] ?? itens[0].titulo}>
+      <ul>
+        {itens.map((i) => (
+          <li>
+            <a href={`/${lang}/${i.slug}`} aria-current={i.slug === atual ? 'page' : undefined}>
+              {i.titulo}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

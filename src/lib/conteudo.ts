@@ -114,21 +114,32 @@ export function menuPadrao(lang: Idioma): ItemMenu[] {
   return itens.map(([rotulo, caminho]) => ({ rotulo, url: `/${lang}/${caminho}`, externo: false }));
 }
 
-export async function getMenuPrincipal(lang: Idioma): Promise<ItemMenu[]> {
+async function lerMenu(nome: string, lang: Idioma): Promise<ItemMenu[] | null> {
   try {
-    const menu = await getMenu('principal', { locale: lang });
+    const menu = await getMenu(nome, { locale: lang });
     if (menu && menu.items.length > 0) {
-      return menu.items
+      const itens = menu.items
         .map((item) => {
           const url = urlSegura(item.url);
           return { rotulo: item.label, url, externo: ehExterno(url) };
         })
         .filter((item) => item.url);
+      return itens.length ? itens : null;
     }
   } catch {
-    // Sem o menu no banco: fica o padrão.
+    // Sem o menu no banco: quem chamou usa o padrão.
   }
-  return menuPadrao(lang);
+  return null;
+}
+
+export async function getMenuPrincipal(lang: Idioma): Promise<ItemMenu[]> {
+  return (await lerMenu('principal', lang)) ?? menuPadrao(lang);
+}
+
+// O menu do topo, se a equipe criar um menu "topo" no EmDash; sem ele, o topo usa
+// as cinco portas de src/lib/navegacao.ts e o menu "principal" vira o mapa do site.
+export async function getMenuTopo(lang: Idioma): Promise<ItemMenu[] | null> {
+  return lerMenu('topo', lang);
 }
 
 // ---------- Itens (páginas, notícias, verbetes, pesquisadores, exposições) ----------

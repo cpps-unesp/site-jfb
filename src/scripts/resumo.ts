@@ -1,6 +1,6 @@
 // Preenche, no navegador, os blocos que mostram os números do banco
 // (public/static/acervo/resumo.json, gerado por acervo/preparar.py): números,
-// "explorar por", periódicos mais citados e a parede de capas. Os blocos vêm com
+// fontes por década, "explorar por", periódicos mais citados e a parede de capas. Os blocos vêm com
 // `hidden` do servidor e só aparecem se o resumo carregar; sem ele, a página
 // continua inteira, só sem esses blocos.
 
@@ -15,6 +15,7 @@ type Resumo = {
   mais_citados: Periodico[];
   periodicos_com_imagem: Periodico[];
   facetas?: Record<string, Valor[]>;
+  fontes_por_decada?: { decadas: { decada: number; fontes: number }[]; sem_ano: number };
 };
 
 const ARQUIVO = '/static/acervo/resumo.json';
@@ -77,9 +78,7 @@ function preencherExplorar(bloco: HTMLElement, r: Resumo): boolean {
     const faceta = lista.dataset.faceta ?? '';
     const valores = facetas[faceta] ?? [];
     const limite = Number(lista.dataset.limite) || valores.length;
-    if (faceta === 'decada') {
-      acrescentar(lista, ...linhaDoTempo(valores, base, unidade));
-    } else if (faceta === 'acervo') {
+    if (faceta === 'acervo') {
       for (const v of valores.slice(0, limite)) {
         acrescentar(
           lista,
@@ -100,32 +99,29 @@ function preencherExplorar(bloco: HTMLElement, r: Resumo): boolean {
   return true;
 }
 
-// Décadas em colunas (ou linhas, no celular), de ponta a ponta: a década sem
-// registro aparece vazia, para o desenho não esconder o buraco.
-function linhaDoTempo(valores: Valor[], base: string, unidade: string): HTMLElement[] {
-  const porInicio = new Map<number, Valor>();
-  for (const v of valores) {
-    const inicio = Number(v.valor.slice(0, 4));
-    if (Number.isFinite(inicio)) porInicio.set(inicio, v);
+// Fontes por década, de ponta a ponta: a década sem fonte aparece vazia, para o
+// desenho não esconder o buraco. O leitor de tela ouve "1850–1859: 15 fontes".
+function preencherTempo(bloco: HTMLElement, r: Resumo): boolean {
+  const lista = bloco.querySelector<HTMLElement>('[data-lista="decadas"]');
+  const decadas = r.fontes_por_decada?.decadas ?? [];
+  if (!lista || !decadas.length) return false;
+  const um = bloco.dataset.fontes1 ?? '';
+  const varios = bloco.dataset.fontesN ?? '';
+  const rotulo = (n: number) => (n === 1 ? um : varios.replace('9999', numero(n)));
+  const maior = Math.max(1, ...decadas.map((d) => d.fontes));
+  for (const { decada, fontes } of decadas) {
+    acrescentar(
+      lista,
+      criar(
+        'li',
+        { style: `--v:${(fontes / maior).toFixed(3)}`, class: fontes ? undefined : 'vazio' },
+        criar('span', { class: 'lt-ano' }, criar('span', { class: 'lt-ano-texto' }, String(decada)), leitor(`–${decada + 9}: `)),
+        criar('span', { class: 'lt-n' }, criar('span', { 'aria-hidden': 'true' }, numero(fontes)), leitor(rotulo(fontes))),
+        criar('span', { class: 'lt-barra', 'aria-hidden': 'true' }),
+      ),
+    );
   }
-  if (!porInicio.size) return [];
-  const inicios = [...porInicio.keys()];
-  const [primeira, ultima] = [Math.min(...inicios), Math.max(...inicios)];
-  const maior = Math.max(...valores.map((v) => v.registros));
-  const itens: HTMLElement[] = [];
-  for (let d = primeira; d <= ultima; d += 10) {
-    const v = porInicio.get(d);
-    const n = v?.registros ?? 0;
-    const conteudo = [
-      criar('span', { class: 'lt-barra', 'aria-hidden': 'true' }),
-      criar('span', { class: 'lt-ano' }, String(d), leitor(`–${d + 9}`)),
-      criar('span', { class: 'lt-n' }, numero(n), leitor(` ${unidade}`)),
-    ];
-    const li = criar('li', { style: `--v:${(n / maior).toFixed(3)}`, class: n ? '' : 'vazio' });
-    acrescentar(li, v ? criar('a', { href: filtro(base, 'decada', v.valor) }, ...conteudo) : criar('span', {}, ...conteudo));
-    itens.push(li);
-  }
-  return itens;
+  return true;
 }
 
 function preencherPeriodicos(bloco: HTMLElement, r: Resumo): boolean {
@@ -192,6 +188,7 @@ function preencherPeriodicos(bloco: HTMLElement, r: Resumo): boolean {
 
 const PREENCHER: Record<string, (bloco: HTMLElement, r: Resumo) => boolean> = {
   numeros: preencherNumeros,
+  tempo: preencherTempo,
   explorar: preencherExplorar,
   periodicos: preencherPeriodicos,
 };

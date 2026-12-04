@@ -1,6 +1,7 @@
 ---
 // "Explorar por": atalhos para a consulta já filtrada, com os mesmos valores e
-// contagens dos filtros (resumo.json, conferido por acervo/resumo.test.ts).
+// contagens dos filtros (resumo.json, conferido por acervo/resumo.test.ts). O
+// tempo fica na linha do tempo das fontes (LinhaDoTempo.astro), a mesma do Panorama.
 import { textos, type Idioma } from '../../lib/i18n';
 
 interface Props {
@@ -15,14 +16,9 @@ const Titulo = `h${nivel}` as 'h2' | 'h3';
 const Grupo = `h${nivel + 1}` as 'h3' | 'h4';
 ---
 
-<div class="explorar" data-resumo="explorar" data-base={`/${lang}/acervo`} data-unidade={t.registros} hidden>
+<div id="explorar" class="explorar" data-resumo="explorar" data-base={`/${lang}/acervo`} data-unidade={t.registros} hidden>
   <Titulo class="explorar-titulo">{t.explorarPor}</Titulo>
   <div class="explorar-grade">
-    <section class="explorar-grupo explorar-tempo">
-      <Grupo>{t.porDecada}</Grupo>
-      <p class="explorar-dica">{t.linhaDoTempoDica}</p>
-      <ol class="linha-tempo" data-faceta="decada"></ol>
-    </section>
     <section class="explorar-grupo">
       <Grupo>{t.porTipo}</Grupo>
       <ul class="fichas" data-faceta="papel" data-limite="12"></ul>

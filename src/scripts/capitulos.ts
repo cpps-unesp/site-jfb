@@ -1,6 +1,7 @@
 // Barra de capítulos da página inicial: marca o capítulo que está sendo lido
-// (aria-current) e, no celular, rola a barra até ele. A linha de progresso mostra
-// quanto da leitura já passou.
+// (aria-current) e, se a barra não couber, rola até ele e esmaece a borda para
+// mostrar que há mais de lado. No celular, só o capítulo atual mostra o nome;
+// os outros, o número. A linha de progresso mostra quanto da leitura já passou.
 const barra = document.querySelector<HTMLElement>('[data-barra-capitulos]');
 const lista = barra?.querySelector<HTMLElement>('ol');
 
@@ -31,6 +32,7 @@ if (barra && lista) {
     let id = '';
     for (const s of secoes) if (!s.hidden && s.getBoundingClientRect().top <= linha) id = s.id;
     marcar(id);
+    lista.toggleAttribute('data-rola', lista.scrollWidth > lista.clientWidth + 1);
     if (leitura) {
       const caixa = leitura.getBoundingClientRect();
       const total = caixa.height - window.innerHeight;

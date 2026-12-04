@@ -1,7 +1,7 @@
 ---
 import { IDIOMAS, LOCALE, textos, type Idioma } from '../lib/i18n';
-import { getAparencia, getMenuPrincipal, type Aparencia } from '../lib/conteudo';
-import { atual, navegacao } from '../lib/navegacao';
+import { getAparencia, getMenuPrincipal, getMenuTopo, type Aparencia } from '../lib/conteudo';
+import { atual, navegacao, navegacaoDoMenu } from '../lib/navegacao';
 import { TEMA } from '../lib/tema';
 
 interface Props {
@@ -19,8 +19,9 @@ interface Props {
 
 const { lang, titulo, descricao, secao = '', ogImagem, naoIndexar } = Astro.props;
 const t = textos(lang);
-const [aparencia, menu] = await Promise.all([Astro.props.aparencia ?? getAparencia(lang), getMenuPrincipal(lang)]);
-const nav = navegacao(lang);
+const [aparencia, menu, topo] = await Promise.all([Astro.props.aparencia ?? getAparencia(lang), getMenuPrincipal(lang), getMenuTopo(lang)]);
+// O topo vem do menu "topo" do EmDash, quando a equipe o cria; senão, das cinco portas.
+const nav = topo ? navegacaoDoMenu(topo) : navegacao(lang);
 
 const tituloPagina = titulo ? `${titulo} · ${aparencia.nome}` : aparencia.nome;
 const descricaoPagina = descricao || aparencia.chamada;
@@ -80,36 +81,11 @@ const imagem = ogImagem ? new URL(ogImagem, Astro.site).toString() : null;
           <span class="marca-selo" aria-hidden="true">JFB</span>
           <span class="marca-nome" {...aparencia.edit?.title}>{aparencia.nome}</span>
         </a>
-        <div id="menu-principal" class="menu">
-          <nav class="menu-nav" aria-label={t.menuPrincipal}>
-            <ul>
-              {
-                nav.map((item) => (
-                  <li>
-                    <a href={item.url} aria-current={atual(item, secao, caminho)}>
-                      {item.rotulo}
-                    </a>
-                  </li>
-                ))
-              }
-            </ul>
-          </nav>
-          <nav class="idiomas" aria-label={t.idioma}>
-            {
-              alternativos.map((a) => (
-                <a
-                  href={`/${a.lang}${resto || '/'}`}
-                  hreflang={LOCALE[a.lang].html}
-                  lang={LOCALE[a.lang].html}
-                  title={LOCALE[a.lang].nome}
-                  aria-current={a.lang === lang ? 'true' : undefined}
-                >
-                  {LOCALE[a.lang].sigla}
-                </a>
-              ))
-            }
-          </nav>
-        </div>
+        {/*
+          As ferramentas vêm antes do menu: no celular, o botão "Menu" abre o painel
+          que vem logo depois dele na ordem do Tab. No computador, o CSS (order) põe
+          o menu entre o nome e as ferramentas.
+        */}
         <div class="ferramentas">
           <a class="buscar-link" href={`/${lang}/acervo`}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
@@ -141,6 +117,36 @@ const imagem = ogImagem ? new URL(ogImagem, Astro.site).toString() : null;
             </svg>
             <span>{t.menu}</span>
           </button>
+        </div>
+        <div id="menu-principal" class="menu">
+          <nav class="menu-nav" aria-label={t.menuPrincipal}>
+            <ul>
+              {
+                nav.map((item) => (
+                  <li>
+                    <a href={item.url} aria-current={atual(item, secao, caminho)} rel={item.externo ? 'noopener' : undefined}>
+                      {item.rotulo}
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </nav>
+          <nav class="idiomas" aria-label={t.idioma}>
+            {
+              alternativos.map((a) => (
+                <a
+                  href={`/${a.lang}${resto || '/'}`}
+                  hreflang={LOCALE[a.lang].html}
+                  lang={LOCALE[a.lang].html}
+                  title={LOCALE[a.lang].nome}
+                  aria-current={a.lang === lang ? 'true' : undefined}
+                >
+                  {LOCALE[a.lang].sigla}
+                </a>
+              ))
+            }
+          </nav>
         </div>
       </div>
     </header>

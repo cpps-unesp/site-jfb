@@ -1,0 +1,21 @@
+---
+// Fontes por década: a mesma série do Panorama (cada fonte pelo ano do volume em
+// que foi achada; resumo.json, conferido por acervo/resumo.test.ts). É desenho, não
+// filtro: o Panorama, a um clique, deixa escolher a década.
+import { textos, type Idioma } from '../../lib/i18n';
+
+interface Props {
+  lang: Idioma;
+  nivel?: 2 | 3;
+}
+
+const { lang, nivel = 3 } = Astro.props;
+const t = textos(lang);
+const Titulo = `h${nivel}` as 'h2' | 'h3';
+---
+
+<div class="tempo" data-resumo="tempo" data-fontes-1={t.fontesN(1)} data-fontes-n={t.fontesN(9999)} hidden>
+  <Titulo class="tempo-titulo">{t.fontesPorDecada}</Titulo>
+  <ol class="linha-tempo" data-lista="decadas"></ol>
+  <p class="tempo-link"><a class="link-seta" href={`/${lang}/acervo/panorama`}>{t.verNoPanorama}</a></p>
+</div>

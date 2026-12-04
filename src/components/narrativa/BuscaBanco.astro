@@ -1,6 +1,6 @@
 ---
 // Caixa de busca que leva à consulta do banco (/pt/acervo?q=...). Funciona sem
-// JavaScript: é um formulário comum.
+// JavaScript: é um formulário comum. No celular, a dica fica mais curta para caber.
 import { textos, type Idioma } from '../../lib/i18n';
 
 interface Props {
@@ -14,7 +14,7 @@ const t = textos(lang);
 
 <form class="busca-banco" action={`/${lang}/acervo`} method="get" role="search" aria-label={t.buscarRotulo}>
   <label class="visivel-leitor" for={id}>{t.buscarRotulo}</label>
-  <input id={id} type="search" name="q" placeholder={t.buscarDica} autocomplete="off" />
+  <input id={id} type="search" name="q" placeholder={t.buscarDica} data-dica={t.buscarDica} data-dica-curta={t.buscarDicaCurta} autocomplete="off" />
   <button type="submit">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
       <circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="2"></circle>
@@ -23,3 +23,7 @@ const t = textos(lang);
     <span>{t.buscar}</span>
   </button>
 </form>
+
+<script>
+  import '../../scripts/busca';
+</script>

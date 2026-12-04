@@ -10,10 +10,13 @@ import PortasBanco from '../../components/narrativa/PortasBanco.astro';
 import Diagrama from '../../components/narrativa/Diagrama.astro';
 import NumerosBanco from '../../components/narrativa/NumerosBanco.astro';
 import ExplorarPor from '../../components/narrativa/ExplorarPor.astro';
+import LinhaDoTempo from '../../components/narrativa/LinhaDoTempo.astro';
+import NestaSecao from '../../components/narrativa/NestaSecao.astro';
 import Periodicos from '../../components/narrativa/Periodicos.astro';
 import { ehIdioma, formatarData, textos } from '../../lib/i18n';
 import { ancoraDe, getItem, listarItens, primeiraFrase, primeiraImagem, resumoDe, secoesDe, textoDoBloco } from '../../lib/conteudo';
-import { navegacao } from '../../lib/navegacao';
+import { semLinksQuebrados } from '../../lib/links';
+import { navegacao, secaoDe } from '../../lib/navegacao';
 import { POR_PAGINA, ehLista, tituloLista } from '../../lib/rota';
 
 const { lang, slug } = Astro.params;
@@ -43,7 +46,11 @@ const ehBanco = slug === 'banco-de-dados' && !!pagina;
 const aberturaBanco = ehBanco ? primeiraFrase(pagina) : [];
 const primeiroBloco = pagina?.conteudo.findIndex((b) => textoDoBloco(b).trim().length > 20) ?? -1;
 const aberturaInteira = aberturaBanco.map((p) => p.texto).join('').trim() === (primeiroBloco >= 0 ? textoDoBloco(pagina!.conteudo[primeiroBloco]).trim() : '');
-const textoSobre = ehBanco && aberturaInteira ? pagina!.conteudo.filter((_, i) => i !== primeiroBloco) : (pagina?.conteudo ?? []);
+// Os links do texto para notícias e páginas que não existem mais viram texto (src/lib/links.ts).
+const conteudo = pagina ? await semLinksQuebrados(pagina.conteudo) : [];
+const textoSobre = ehBanco && aberturaInteira ? conteudo.filter((_, i) => i !== primeiroBloco) : conteudo;
+// Apresentação, Créditos e Tabelas; Publicações, Verbetes e Exposições: as páginas da mesma porta.
+const secao = secaoDe(slug);
 
 const [destaque, ...demais] = itens;
 const comFoto = lista === 'pesquisadores' ? itens.filter((i) => i.imagem) : [];
@@ -59,7 +66,10 @@ const semFoto = lista === 'pesquisadores' ? itens.filter((i) => !i.imagem) : [];
             <h1 {...pagina!.edit?.title}>{pagina!.titulo}</h1>
             {aberturaBanco.length > 0 && <p class="pagina-lede">{aberturaBanco.map((p) => (p.italico ? <em>{p.texto}</em> : p.texto))}</p>}
             <BuscaBanco lang={lang} id="busca-banco" />
-            <NumerosBanco lang={lang} />
+            <div class="banco-medida">
+              <NumerosBanco lang={lang} />
+              <LinhaDoTempo lang={lang} nivel={2} />
+            </div>
           </div>
         </header>
         <div class="secao-banco">
@@ -116,6 +126,7 @@ const semFoto = lista === 'pesquisadores' ? itens.filter((i) => !i.imagem) : [];
         <header class="pagina-cabeca">
           <div class="pagina-cabeca-interno">
             <h1 {...pagina.edit?.title}>{pagina.titulo}</h1>
+            {secao && <NestaSecao lang={lang} slugs={secao} atual={slug} />}
           </div>
         </header>
         <div class:list={['pagina-corpo', sumario.length > 1 && 'com-sumario']}>
@@ -140,7 +151,7 @@ const semFoto = lista === 'pesquisadores' ? itens.filter((i) => !i.imagem) : [];
               </figure>
             )}
             <div class="prosa" {...pagina.edit?.conteudo}>
-              <PortableText value={pagina.conteudo} components={componentes} />
+              <PortableText value={conteudo} components={componentes} />
             </div>
           </div>
         </div>
@@ -152,12 +163,13 @@ const semFoto = lista === 'pesquisadores' ? itens.filter((i) => !i.imagem) : [];
       <section class:list={['lista-pagina', `lista-${lista}`]}>
         <header class="pagina-cabeca">
           <div class="pagina-cabeca-interno">
-            {grupo && (
+            {grupo && !secao && (
               <p class="pagina-kicker">
                 <a href={grupo.url}>{grupo.rotulo}</a>
               </p>
             )}
             <h1>{titulo}</h1>
+            {secao && <NestaSecao lang={lang} slugs={secao} atual={slug} />}
           </div>
         </header>
         <div class="lista-corpo">
