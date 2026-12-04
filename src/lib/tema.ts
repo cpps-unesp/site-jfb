@@ -3,8 +3,8 @@
 // (branches design/*) ajusta este arquivo e o public/static/css/site.css; a
 // marcação (Base.astro) é a mesma nas três.
 export const TEMA = {
-  nome: 'base',
+  nome: 'acervo-digital',
   corBarraClara: '#ffffff',
-  corBarraEscura: '#0b0a0b',
-  fontes: ['/static/fonts/josefin-sans-latin-wght-normal.woff2'],
+  corBarraEscura: '#0f1218',
+  fontes: ['/static/fonts/inter-latin-normal.woff2'],
 };
