@@ -1,0 +1,35 @@
+---
+// Os números do banco (resumo.json), lidos no navegador. Sem os números, o bloco
+// fica escondido.
+import { textos, type Idioma } from '../../lib/i18n';
+import { CONFIG } from '../../acervo/config';
+
+interface Props {
+  lang: Idioma;
+}
+
+const { lang } = Astro.props;
+const t = textos(lang);
+const base = `/${lang}/acervo`;
+---
+
+<div class="numeros" data-resumo="numeros" hidden>
+  <dl class="numeros-grandes">
+    <div><dt>{t.registros}</dt><dd data-n="registros"></dd></div>
+    <div><dt>{t.ligacoes}</dt><dd data-n="relacoes"></dd></div>
+    <div><dt>{t.comImagem}</dt><dd data-n="com_imagem"></dd></div>
+  </dl>
+  <ul class="numeros-tipos">
+    {
+      CONFIG.tipos.map((tipo) => (
+        <li data-n-item>
+          <a href={`${base}?tipo=${tipo.id}`}>
+            <span class:list={['numeros-marca', `marca-${tipo.cor}`]} aria-hidden="true" />
+            <span class="numeros-n" data-n={`tipo:${tipo.id}`} />
+            <span>{t.tiposRegistro[tipo.id] ?? tipo.plural}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>

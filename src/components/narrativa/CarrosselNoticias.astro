@@ -1,0 +1,60 @@
+---
+// As notícias mais recentes num carrossel: cartões que rolam de lado, botões de
+// anterior e próxima e a posição ("1 a 3 de 9"). Ver src/scripts/carrossel.ts.
+import { Image } from 'emdash/ui';
+import { formatarData, textos, type Idioma } from '../../lib/i18n';
+import { resumoDe, type Item } from '../../lib/conteudo';
+
+interface Props {
+  lang: Idioma;
+  itens: Item[];
+}
+
+const { lang, itens } = Astro.props;
+const t = textos(lang);
+---
+
+<div class="carrossel" data-carrossel>
+  <ul class="carrossel-trilho" data-trilho tabindex="0" aria-label={t.capNoticias}>
+    {
+      itens.map((item) => (
+        <li class="cartao">
+          <article>
+            <div class="cartao-imagem">
+              {item.imagem ? (
+                <Image image={item.imagem} alt="" width={480} height={320} />
+              ) : (
+                <span class="cartao-sem-imagem" aria-hidden="true">
+                  {item.data.slice(0, 4)}
+                </span>
+              )}
+            </div>
+            <p class="cartao-data">{formatarData(item.data, lang)}</p>
+            <h3 class="cartao-titulo">
+              <a href={`/${lang}/noticias/${item.slug}`}>{item.titulo}</a>
+            </h3>
+            {resumoDe(item, 150) && <p class="cartao-resumo">{resumoDe(item, 150)}</p>}
+          </article>
+        </li>
+      ))
+    }
+  </ul>
+  <div class="carrossel-controles">
+    <button type="button" class="carrossel-botao" data-anterior aria-label={t.noticiasAnteriores}>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+    </button>
+    <p class="carrossel-posicao" data-posicao data-formato={t.posicaoCarrossel} data-formato-um={t.posicaoCarrosselUm} aria-live="polite"></p>
+    <span class="carrossel-trilha" aria-hidden="true"><span></span></span>
+    <button type="button" class="carrossel-botao" data-proximo aria-label={t.proximasNoticias}>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  import '../../scripts/carrossel';
+</script>

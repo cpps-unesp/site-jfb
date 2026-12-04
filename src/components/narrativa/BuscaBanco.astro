@@ -1,0 +1,25 @@
+---
+// Caixa de busca que leva à consulta do banco (/pt/acervo?q=...). Funciona sem
+// JavaScript: é um formulário comum.
+import { textos, type Idioma } from '../../lib/i18n';
+
+interface Props {
+  lang: Idioma;
+  id: string;
+}
+
+const { lang, id } = Astro.props;
+const t = textos(lang);
+---
+
+<form class="busca-banco" action={`/${lang}/acervo`} method="get" role="search" aria-label={t.buscarRotulo}>
+  <label class="visivel-leitor" for={id}>{t.buscarRotulo}</label>
+  <input id={id} type="search" name="q" placeholder={t.buscarDica} autocomplete="off" />
+  <button type="submit">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="2"></circle>
+      <path d="M15.2 15.2 20.5 20.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+    </svg>
+    <span>{t.buscar}</span>
+  </button>
+</form>

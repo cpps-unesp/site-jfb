@@ -1,0 +1,9 @@
+---
+// h2 do texto vindo do CMS, com âncora para o sumário "Nesta página".
+import { ancoraDe } from '../../lib/conteudo';
+
+const { node } = Astro.props as { node: { children?: { text?: string }[] } };
+const id = ancoraDe((node.children ?? []).map((c) => c.text ?? '').join(''));
+---
+
+<h2 id={id}><slot /></h2>

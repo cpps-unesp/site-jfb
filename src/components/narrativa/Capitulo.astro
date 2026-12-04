@@ -1,0 +1,44 @@
+---
+// Um capítulo da página inicial: número, título e, abaixo ou ao lado, o conteúdo.
+// "lado": o título fica numa coluna à esquerda e acompanha a leitura (computador);
+// "topo": o título vem em cima e o conteúdo ocupa a largura toda.
+// O fundo ("papel", "areia" ou "tinta") dá o ritmo entre um capítulo e o seguinte.
+import { textos, type Idioma } from '../../lib/i18n';
+
+interface Props {
+  lang: Idioma;
+  id: string;
+  numero: number;
+  titulo: string;
+  arranjo?: 'lado' | 'topo';
+  fundo?: 'papel' | 'areia' | 'tinta';
+  // Capítulo que só aparece quando os números do banco carregam (resumo.json).
+  dependeResumo?: boolean;
+}
+
+const { lang, id, numero, titulo, arranjo = 'lado', fundo = 'papel', dependeResumo = false } = Astro.props;
+const t = textos(lang);
+---
+
+<section
+  id={id}
+  class:list={['capitulo', `capitulo-${arranjo}`, `fundo-${fundo}`]}
+  aria-labelledby={`${id}-titulo`}
+  data-capitulo={id}
+  data-depende-resumo={dependeResumo ? '' : undefined}
+  hidden={dependeResumo}
+>
+  <div class="capitulo-interno">
+    <header class="capitulo-cabeca">
+      <p class="capitulo-numero">
+        <span class="visivel-leitor">{t.capitulo} {numero}</span>
+        <span aria-hidden="true">{String(numero).padStart(2, '0')}</span>
+      </p>
+      <h2 id={`${id}-titulo`} class="capitulo-titulo">{titulo}</h2>
+      <slot name="intro" />
+    </header>
+    <div class="capitulo-corpo">
+      <slot />
+    </div>
+  </div>
+</section>

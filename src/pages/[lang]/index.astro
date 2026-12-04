@@ -1,46 +1,300 @@
 ---
-// Página inicial: destaques e o texto da Apresentação, que no site antigo já
-// trazia as últimas notícias e publicações escolhidas à mão.
+// Página inicial da proposta "Uma história em capítulos": uma leitura guiada, como
+// os painéis de uma exposição. A abertura apresenta o site; depois, sete capítulos
+// contam o projeto, o que a pesquisa registra, como usar o banco, os periódicos, a
+// equipe, as notícias e as publicações. Todo o texto vem do conteúdo do site (CMS)
+// ou do banco (resumo.json); os títulos de capítulo estão em src/lib/i18n.ts.
 import { Image, PortableText } from 'emdash/ui';
 import Base from '../../layouts/Base.astro';
-import { ehIdioma, textos } from '../../lib/i18n';
-import { getDestaques, getItem, resumoDe } from '../../lib/conteudo';
+import Capitulo from '../../components/narrativa/Capitulo.astro';
+import BuscaBanco from '../../components/narrativa/BuscaBanco.astro';
+import PortasBanco from '../../components/narrativa/PortasBanco.astro';
+import Diagrama from '../../components/narrativa/Diagrama.astro';
+import NumerosBanco from '../../components/narrativa/NumerosBanco.astro';
+import ExplorarPor from '../../components/narrativa/ExplorarPor.astro';
+import Periodicos from '../../components/narrativa/Periodicos.astro';
+import CarrosselNoticias from '../../components/narrativa/CarrosselNoticias.astro';
+import { ehIdioma, formatarData, textos } from '../../lib/i18n';
+import { getAparencia, getDestaques, getItem, listarItens, primeiraFrase, primeiraImagem, resumoDe, secaoChamada, type Item } from '../../lib/conteudo';
+import { capitulos } from '../../lib/navegacao';
 
 const { lang } = Astro.params;
 if (!ehIdioma(lang)) return new Response(null, { status: 404 });
 const t = textos(lang);
-const [destaques, apresentacao] = await Promise.all([getDestaques(lang), getItem('paginas', 'apresentacao', lang)]);
+
+// Uma lista que falhar some da página, sem derrubar o resto.
+const ou = <T,>(p: Promise<T>, padrao: T): Promise<T> =>
+  p.catch((erro: unknown) => {
+    console.error('página inicial: conteúdo não carregou', erro);
+    return padrao;
+  });
+const [aparencia, destaques, apresentacao, paginaBanco, noticias, pesquisadores, verbetes, exposicoes, materiaFapesp] = await Promise.all([
+  getAparencia(lang),
+  getDestaques(lang),
+  ou(getItem('paginas', 'apresentacao', lang), null),
+  ou(getItem('paginas', 'banco-de-dados', lang), null),
+  ou(listarItens('noticias', lang, 9), [] as Item[]),
+  ou(listarItens('pesquisadores', lang), [] as Item[]),
+  ou(listarItens('verbetes', lang, 6), [] as Item[]),
+  ou(listarItens('exposicoes', lang, 2), [] as Item[]),
+  // A matéria da Agência FAPESP sobre o projeto: o primeiro parágrafo dela abre o capítulo 2.
+  ou(getItem('noticias', 'jfb-e-noticiado-pela-fapesp', lang), null),
+]);
+
+const caps = capitulos(lang);
+const numero = (id: string) => caps.findIndex((c) => c.id === id) + 1;
+const titulo = (id: string) => caps.find((c) => c.id === id)?.titulo ?? '';
+
+const fraseProjeto = primeiraFrase(apresentacao);
+const fraseBanco = primeiraFrase(paginaBanco);
+const citacao = materiaFapesp ? resumoDe(materiaFapesp, 320) : '';
+// As partes da Apresentação escritas à mão no site antigo, cada uma no seu capítulo.
+const ultimasNoticias = secaoChamada(apresentacao, /not[ií]cias|news|nouvelles|actualit/i);
+const ultimasPublicacoes = secaoChamada(apresentacao, /publica/i);
+
+const comFoto = pesquisadores.filter((p) => p.imagem);
+const semFoto = pesquisadores.filter((p) => !p.imagem);
+const [primeiro, ...equipe] = comFoto;
+const palavras = aparencia.nome.split(/\s+/);
 ---
 
-<Base lang={lang} descricao={apresentacao ? resumoDe(apresentacao) : undefined}>
-  <h1 class="visivel-leitor">{t.nomeCompleto}</h1>
-  {
-    destaques.length > 0 && (
-      <div class="destaques">
-        {destaques.map((d) => (
-          <figure {...d.edit?.imagem}>
-            {d.link ? (
-              <a href={d.link}>
-                <Image image={d.imagem} alt={d.imagem.alt || d.titulo} />
-              </a>
-            ) : (
-              <Image image={d.imagem} alt={d.imagem.alt || d.titulo} />
-            )}
-          </figure>
-        ))}
+<Base lang={lang} aparencia={aparencia} descricao={apresentacao ? resumoDe(apresentacao) : undefined}>
+  <section class="abertura" aria-labelledby="abertura-titulo">
+    <div class="abertura-interno">
+      <div class="abertura-texto">
+        <h1 id="abertura-titulo" class="abertura-titulo" {...aparencia.edit?.title}>
+          {palavras.map((p, i) => (
+            <>
+              {i > 0 && ' '}
+              <span class={`palavra palavra-${i + 1}`}>{p}</span>
+            </>
+          ))}
+        </h1>
+        <p class="abertura-chamada" {...aparencia.edit?.chamada}>{aparencia.chamada}</p>
+        <div class="abertura-acoes">
+          <a class="botao botao-cheio" href="#projeto">
+            {t.comecarLeitura}
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 5v14m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </a>
+          <a class="botao" href={`/${lang}/acervo`}>{t.consultarBanco}</a>
+        </div>
       </div>
-    )
-  }
-  <div class="inicio-colunas">
-    {
-      apresentacao && (
-        <section class="prosa" {...apresentacao.edit?.conteudo}>
-          <PortableText value={apresentacao.conteudo} />
-        </section>
-      )
-    }
-    <p class="mais">
-      <a href={`/${lang}/noticias`}>{t.verTodasNoticias} →</a>
-    </p>
+      {
+        destaques.length > 0 && (
+          <div class="abertura-imagem">
+            <svg class="travessia" viewBox="0 0 400 420" aria-hidden="true" focusable="false">
+              <path class="travessia-rota" d="M352 46C300 150 140 170 58 372" fill="none"></path>
+              <circle class="travessia-ponto" cx="352" cy="46" r="7"></circle>
+              <circle class="travessia-ponto" cx="58" cy="372" r="7"></circle>
+              <text class="travessia-rotulo" x="340" y="28" text-anchor="end">{t.franca}</text>
+              <text class="travessia-rotulo" x="76" y="404">{t.brasil}</text>
+            </svg>
+            <div class="folhas">
+              {destaques.slice(0, 2).map((d, i) => (
+                <div class={`folha folha-${i + 1}`} {...d.edit?.imagem}>
+                  {d.link ? (
+                    <a href={d.link}>
+                      <Image image={d.imagem} alt={d.titulo} priority />
+                    </a>
+                  ) : (
+                    <Image image={d.imagem} alt="" priority />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <nav class="barra-capitulos" aria-label={t.capitulos} data-barra-capitulos>
+    <ol>
+      {
+        caps.map((c, i) => (
+          <li data-atalho={c.id} hidden={c.id === 'periodicos'}>
+            <a href={`#${c.id}`}>
+              <span class="bc-n" aria-hidden="true">
+                {i + 1}
+              </span>
+              {c.curto}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    <span class="barra-progresso" aria-hidden="true"></span>
+  </nav>
+
+  <div class="leitura" data-leitura>
+    <Capitulo lang={lang} id="projeto" numero={numero('projeto')} titulo={titulo('projeto')}>
+      {
+        fraseProjeto.length > 0 && (
+          <p class="lede">{fraseProjeto.map((p) => (p.italico ? <em>{p.texto}</em> : p.texto))}</p>
+        )
+      }
+      <p class="acoes">
+        <a class="botao" href={`/${lang}/apresentacao`}>{t.lerApresentacao}</a>
+        <a class="link-seta" href={`/${lang}/creditos`}>{t.creditos}</a>
+      </p>
+    </Capitulo>
+
+    <Capitulo lang={lang} id="registro" numero={numero('registro')} titulo={titulo('registro')} fundo="areia">
+      {
+        citacao && materiaFapesp && (
+          <figure class="citacao" slot="intro">
+            <blockquote>
+              <p>{citacao}</p>
+            </blockquote>
+            <figcaption>
+              <a href={`/${lang}/noticias/${materiaFapesp.slug}`}>{materiaFapesp.titulo}</a>
+              {materiaFapesp.data && <span>, {formatarData(materiaFapesp.data, lang)}</span>}
+            </figcaption>
+          </figure>
+        )
+      }
+      <Diagrama lang={lang} />
+      <div class="texto-largo">
+        <p>{t.explicacaoBanco}</p>
+        <p>{t.explicacaoLigacoes}</p>
+      </div>
+    </Capitulo>
+
+    <Capitulo lang={lang} id="banco" numero={numero('banco')} titulo={titulo('banco')} arranjo="topo">
+      <Fragment slot="intro">
+        {fraseBanco.length > 0 && <p class="capitulo-intro">{fraseBanco.map((p) => (p.italico ? <em>{p.texto}</em> : p.texto))}</p>}
+        <p class="capitulo-link"><a class="link-seta" href={`/${lang}/banco-de-dados`}>{t.sobreBanco}</a></p>
+      </Fragment>
+      <div class="banco-topo">
+        <BuscaBanco lang={lang} id="busca-inicio" />
+        <NumerosBanco lang={lang} />
+      </div>
+      <PortasBanco lang={lang} />
+      <ExplorarPor lang={lang} />
+    </Capitulo>
+
+    <Capitulo lang={lang} id="periodicos" numero={numero('periodicos')} titulo={titulo('periodicos')} arranjo="topo" fundo="tinta" dependeResumo>
+      <p class="capitulo-intro" slot="intro">{t.periodicosIntro}</p>
+      <Periodicos lang={lang} limite={15} />
+    </Capitulo>
+
+    <Capitulo lang={lang} id="equipe" numero={numero('equipe')} titulo={titulo('equipe')}>
+      <p class="capitulo-link" slot="intro"><a class="link-seta" href={`/${lang}/pesquisadores`}>{t.conhecerEquipe}</a></p>
+      {
+        primeiro && (
+          <article class="pessoa-destaque">
+            <Image image={primeiro.imagem} alt="" width={320} height={320} />
+            <div>
+              <h3>
+                <a href={`/${lang}/pesquisadores/${primeiro.slug}`}>{primeiro.titulo}</a>
+              </h3>
+              {resumoDe(primeiro, 240) && <p>{resumoDe(primeiro, 240)}</p>}
+            </div>
+          </article>
+        )
+      }
+      {
+        equipe.length > 0 && (
+          <ul class="rostos">
+            {equipe.map((p) => (
+              <li>
+                <a href={`/${lang}/pesquisadores/${p.slug}`}>
+                  <Image image={p.imagem} alt="" width={200} height={200} />
+                  <span>{p.titulo}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      {
+        semFoto.length > 0 && (
+          <ul class="links-texto">
+            {semFoto.map((p) => (
+              <li>
+                <a class="link-seta" href={`/${lang}/pesquisadores/${p.slug}`}>{p.titulo}</a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </Capitulo>
+
+    <Capitulo lang={lang} id="noticias" numero={numero('noticias')} titulo={titulo('noticias')} arranjo="topo" fundo="areia">
+      <p class="capitulo-link" slot="intro"><a class="link-seta" href={`/${lang}/noticias`}>{t.verTodasNoticias}</a></p>
+      {noticias.length > 0 && <CarrosselNoticias lang={lang} itens={noticias} />}
+      {
+        ultimasNoticias && (
+          <section class="mural" aria-labelledby="mural-titulo">
+            <h3 id="mural-titulo">{ultimasNoticias.titulo}</h3>
+            <div class="mural-notas prosa">
+              <PortableText value={ultimasNoticias.blocos.slice(0, 6)} />
+            </div>
+            <p class="capitulo-link">
+              <a class="link-seta" href={`/${lang}/apresentacao`}>{t.lerApresentacao}</a>
+            </p>
+          </section>
+        )
+      }
+    </Capitulo>
+
+    <Capitulo lang={lang} id="publicacoes" numero={numero('publicacoes')} titulo={titulo('publicacoes')} arranjo="topo">
+      <p class="capitulo-link" slot="intro"><a class="link-seta" href={`/${lang}/publicacoes`}>{t.verPublicacoes}</a></p>
+      <div class="publicacoes">
+        {
+          ultimasPublicacoes && (
+            <section class="pub-coluna pub-lista" aria-labelledby="pub-ultimas">
+              <h3 id="pub-ultimas">{ultimasPublicacoes.titulo}</h3>
+              <div class="prosa">
+                <PortableText value={ultimasPublicacoes.blocos.slice(0, 5)} />
+              </div>
+            </section>
+          )
+        }
+        {
+          verbetes.length > 0 && (
+            <section class="pub-coluna" aria-labelledby="pub-verbetes">
+              <h3 id="pub-verbetes">{t.verbetes}</h3>
+              <ul class="verbetes">
+                {verbetes.map((v) => (
+                  <li>
+                    <a href={`/${lang}/verbetes/${v.slug}`}>{v.titulo}</a>
+                    {v.subtitulo && <span class="verbete-sub">{v.subtitulo}</span>}
+                    <span class="verbete-meta">{[v.autor, formatarData(v.data, lang)].filter(Boolean).join(' · ')}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="capitulo-link">
+                <a class="link-seta" href={`/${lang}/verbetes`}>{t.verVerbetes}</a>
+              </p>
+            </section>
+          )
+        }
+        {
+          exposicoes.length > 0 && (
+            <section class="pub-coluna" aria-labelledby="pub-exposicoes">
+              <h3 id="pub-exposicoes">{t.exposicoes}</h3>
+              {exposicoes.map((e) => (
+                <article class="exposicao">
+                  {e.imagem ? (
+                    <Image image={e.imagem} alt="" width={560} height={420} />
+                  ) : (
+                    primeiraImagem(e) && <img src={primeiraImagem(e)!.src} alt="" width={primeiraImagem(e)!.largura} height={primeiraImagem(e)!.altura} loading="lazy" decoding="async" />
+                  )}
+                  <h4>
+                    <a href={`/${lang}/exposicoes/${e.slug}`}>{e.titulo}</a>
+                  </h4>
+                  {e.data && <p class="verbete-meta">{formatarData(e.data, lang)}</p>}
+                </article>
+              ))}
+            </section>
+          )
+        }
+      </div>
+    </Capitulo>
   </div>
+  <script>
+    import '../../scripts/resumo';
+    import '../../scripts/capitulos';
+  </script>
 </Base>

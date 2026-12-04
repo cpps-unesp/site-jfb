@@ -1,0 +1,45 @@
+---
+// Como uma fonte se liga aos outros registros do banco, desenhado com caixas e
+// setas em HTML (o texto quebra linha sozinho nos três idiomas). Na leitura em
+// voz alta, a ordem é a da frase: "Fonte cita Periódico", "Fonte achada em Suporte".
+// As cores das bordas são as da Rede de circulação (fonte, periódico, mediador).
+import { textos, type Idioma } from '../../lib/i18n';
+
+interface Props {
+  lang: Idioma;
+}
+
+const { lang } = Astro.props;
+const t = textos(lang);
+const ligacoes: { classe: string; rotulo: string; titulo: string; sub: string; lado: 'dir' | 'esq' }[] = [
+  { classe: 'periodico', rotulo: t.diaCita, titulo: t.diaPeriodico, sub: t.diaPeriodicoSub, lado: 'dir' },
+  { classe: 'mediador', rotulo: '', titulo: t.diaMediador, sub: t.diaMediadorSub, lado: 'dir' },
+  { classe: 'produtor', rotulo: '', titulo: t.diaProdutor, sub: t.diaProdutorSub, lado: 'dir' },
+  { classe: 'suporte', rotulo: t.diaAchadaEm, titulo: t.diaSuporte, sub: t.diaSuporteSub, lado: 'esq' },
+  { classe: 'acervo', rotulo: t.diaGuardadaEm, titulo: t.diaAcervo, sub: t.diaAcervoSub, lado: 'esq' },
+];
+---
+
+<figure class="diagrama">
+  <div class="dia">
+    <div class="dia-no dia-fonte">
+      <strong>{t.diaFonte}</strong>
+      <span>{t.diaFonteSub}</span>
+    </div>
+    {
+      ligacoes.map((l) => (
+        <>
+          <div class:list={['dia-rel', `dia-rel-${l.classe}`, `dia-${l.lado}`]}>
+            <span class="dia-rotulo">{l.rotulo}</span>
+            <span class="dia-seta" aria-hidden="true" />
+          </div>
+          <div class:list={['dia-no', `dia-${l.classe}`]}>
+            <strong>{l.titulo}</strong>
+            <span>{l.sub}</span>
+          </div>
+        </>
+      ))
+    }
+  </div>
+  <figcaption>{t.diagramaTitulo}</figcaption>
+</figure>

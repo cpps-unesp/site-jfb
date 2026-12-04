@@ -45,8 +45,8 @@ export function ehExterno(url: string): boolean {
 }
 
 // Lista a coleção no idioma pedido; o que ainda não foi traduzido aparece em pt.
-async function listar(colecao: string, lang: Idioma, orderBy: Record<string, 'asc' | 'desc'>): Promise<Entrada[]> {
-  const filtro = { locale: IDIOMA_PADRAO, orderBy, limit: 1000 };
+async function listar(colecao: string, lang: Idioma, orderBy: Record<string, 'asc' | 'desc'>, limite = 1000): Promise<Entrada[]> {
+  const filtro = { locale: IDIOMA_PADRAO, orderBy, limit: limite };
   const padrao = await getEmDashCollection<string, Dados>(colecao, filtro as never);
   if (padrao.error) throw padrao.error;
   const base = padrao.entries as unknown as Entrada[];
@@ -173,8 +173,9 @@ const ORDEM: Record<Colecao, Record<string, 'asc' | 'desc'>> = {
   exposicoes: { data: 'desc' },
 };
 
-export async function listarItens(colecao: Colecao, lang: Idioma): Promise<Item[]> {
-  const itens = (await listar(colecao, lang, ORDEM[colecao])).map((e) => montar(e, lang));
+// limite: só os primeiros na ordem da coleção (as notícias mais recentes da página inicial).
+export async function listarItens(colecao: Colecao, lang: Idioma, limite?: number): Promise<Item[]> {
+  const itens = (await listar(colecao, lang, ORDEM[colecao], limite)).map((e) => montar(e, lang));
   // Pesquisadores: pela ordem e, no empate, pelo nome.
   if (colecao === 'pesquisadores') {
     itens.sort((a, b) => a.ordem - b.ordem || a.titulo.localeCompare(b.titulo, 'pt-BR'));
@@ -214,4 +215,98 @@ export function resumoDe(item: Item, max = 220): string {
     if (texto.length > 20) return texto.length > max ? `${texto.slice(0, max).replace(/\s\S*$/, '')}…` : texto;
   }
   return '';
+}
+
+// ---------- Partes de um texto ----------
+
+type Filho = { _type?: string; text?: string; marks?: string[] };
+const filhosDe = (b: PortableTextBlock): Filho[] => {
+  const filhos = (b as { children?: Filho[] }).children;
+  return b._type === 'block' && Array.isArray(filhos) ? filhos : [];
+};
+const textoDe = (b: PortableTextBlock): string => filhosDe(b).map((c) => c.text ?? '').join('');
+
+export type Secao = { titulo: string; blocos: PortableTextBlock[] };
+
+// O texto dividido nos intertítulos (h2): a primeira parte vem sem título. A
+// Apresentação traz, depois da abertura, as "Últimas Notícias" e as "Últimas
+// Publicações" escritas à mão; a página inicial mostra cada parte no seu capítulo.
+export function secoesDe(item: Item): Secao[] {
+  const secoes: Secao[] = [{ titulo: '', blocos: [] }];
+  for (const b of item.conteudo) {
+    if (b._type === 'block' && (b as { style?: string }).style === 'h2') secoes.push({ titulo: textoDe(b).trim(), blocos: [] });
+    else secoes[secoes.length - 1].blocos.push(b);
+  }
+  return secoes.filter((s) => s.titulo || s.blocos.length);
+}
+
+// A parte cujo intertítulo casa com o padrão (em qualquer idioma), sem os parágrafos vazios.
+export function secaoChamada(item: Item | null, padrao: RegExp): Secao | null {
+  const secao = item ? secoesDe(item).find((s) => padrao.test(s.titulo)) : undefined;
+  if (!secao) return null;
+  const blocos = secao.blocos.filter((b) => b._type !== 'block' || textoDe(b).trim().length > 0);
+  return blocos.length ? { ...secao, blocos } : null;
+}
+
+export type Trecho = { texto: string; italico: boolean };
+
+// A primeira frase do primeiro parágrafo, com o itálico (títulos de obra) preservado.
+// Na Apresentação, ela é a frase que resume o projeto; o resto do parágrafo é aviso.
+export function primeiraFrase(item: Item | null): Trecho[] {
+  const bloco = item?.conteudo.find((b) => textoDe(b).trim().length > 20);
+  if (!bloco) return [];
+  const inteiro = textoDe(bloco);
+  const fim = inteiro.search(/[.!?](?=\s+[A-ZÀ-ÖØ-Þ])/);
+  const corte = fim < 0 ? inteiro.length : fim + 1;
+  const trechos: Trecho[] = [];
+  let pos = 0;
+  for (const c of filhosDe(bloco)) {
+    const texto = c.text ?? '';
+    const parte = texto.slice(0, Math.max(0, corte - pos));
+    if (parte) trechos.push({ texto: parte, italico: (c.marks ?? []).includes('em') });
+    pos += texto.length;
+    if (pos >= corte) break;
+  }
+  return trechos;
+}
+
+// Âncora de um intertítulo ("Últimas Notícias" -> "ultimas-noticias"), a mesma no
+// sumário da página e no id do h2 (src/components/narrativa/Intertitulo.astro).
+export function ancoraDe(texto: string): string {
+  return (
+    texto
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'secao'
+  );
+}
+
+// Texto corrido de um bloco, para comparar a abertura com o primeiro parágrafo.
+export function textoDoBloco(b: PortableTextBlock): string {
+  return textoDe(b);
+}
+
+// A primeira imagem do texto (bloco de imagem ou galeria), para servir de capa a um
+// item que não tem imagem própria, como a exposição, feita só de uma galeria.
+// Mesma leitura do EmDash (resolveImageMedia): url, src ou a chave do arquivo.
+export function primeiraImagem(item: Item): { src: string; largura?: number; altura?: number } | null {
+  const ler = (img: unknown) => {
+    const r = (img && typeof img === 'object' ? img : {}) as Record<string, unknown>;
+    const asset = (r.asset && typeof r.asset === 'object' ? r.asset : {}) as Record<string, unknown>;
+    const meta = (asset.meta && typeof asset.meta === 'object' ? asset.meta : {}) as Record<string, unknown>;
+    const chave = str(meta.storageKey);
+    const src = urlSegura(str(asset.url) || str(asset.src) || (chave ? `/_emdash/api/media/file/${chave}` : ''));
+    if (!src) return null;
+    const largura = num(r.width) ?? num(asset.width) ?? undefined;
+    const altura = num(r.height) ?? num(asset.height) ?? undefined;
+    return { src, largura, altura };
+  };
+  for (const b of item.conteudo) {
+    const bloco = b as { _type?: string; images?: unknown[] };
+    const achada = bloco._type === 'image' ? ler(bloco) : bloco._type === 'gallery' && Array.isArray(bloco.images) ? ler(bloco.images[0]) : null;
+    if (achada) return achada;
+  }
+  return null;
 }

@@ -16,6 +16,8 @@ const titulo = { '': CONFIG.nome, rede: 'Rede de circulação', panorama: 'Panor
 <Base lang={lang} titulo={titulo} secao="banco-de-dados">
   <link rel="stylesheet" href="/static/css/acervo.css" />
   <link rel="preload" href={CONFIG.dados} as="fetch" crossorigin />
-  <Acervo client:only="react" lang={lang} caminho={caminho} />
-  <noscript><p>A consulta ao acervo precisa de JavaScript ligado no navegador.</p></noscript>
+  <div class="pagina-acervo">
+    <Acervo client:only="react" lang={lang} caminho={caminho} />
+    <noscript><p>A consulta ao acervo precisa de JavaScript ligado no navegador.</p></noscript>
+  </div>
 </Base>

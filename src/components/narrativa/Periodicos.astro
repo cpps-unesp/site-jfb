@@ -1,0 +1,36 @@
+---
+// Os periódicos do banco: os mais citados e a parede de capas (resumo.json, lido
+// no navegador). Cada capa leva à ficha do periódico.
+import { textos, type Idioma } from '../../lib/i18n';
+
+interface Props {
+  lang: Idioma;
+  limite?: number;
+  nivel?: 2 | 3;
+}
+
+const { lang, limite = 20, nivel = 3 } = Astro.props;
+const t = textos(lang);
+const Titulo = `h${nivel}` as 'h2' | 'h3';
+---
+
+<div
+  class="periodicos"
+  data-resumo="periodicos"
+  data-base={`/${lang}/acervo`}
+  data-fontes-1={t.citadoEm(1)}
+  data-fontes-n={t.citadoEm(9999)}
+  hidden
+>
+  <div class="periodicos-galeria">
+    <ul class="galeria" data-lista="galeria" data-limite={limite}></ul>
+  </div>
+  <div class="periodicos-citados">
+    <Titulo id={`citados-${nivel}`}>{t.maisCitados}</Titulo>
+    <ol class="citados" data-lista="citados"></ol>
+    <p class="papeis">
+      <span>{t.verNoBanco}</span>
+      <span class="papeis-lista" data-lista="papeis" data-valores="Jornal|Revista|Almanaque"></span>
+    </p>
+  </div>
+</div>

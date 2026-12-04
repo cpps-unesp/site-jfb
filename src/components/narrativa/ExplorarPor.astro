@@ -1,0 +1,39 @@
+---
+// "Explorar por": atalhos para a consulta já filtrada, com os mesmos valores e
+// contagens dos filtros (resumo.json, conferido por acervo/resumo.test.ts).
+import { textos, type Idioma } from '../../lib/i18n';
+
+interface Props {
+  lang: Idioma;
+  // Nível do título do bloco: 3 dentro de um capítulo, 2 numa página.
+  nivel?: 2 | 3;
+}
+
+const { lang, nivel = 3 } = Astro.props;
+const t = textos(lang);
+const Titulo = `h${nivel}` as 'h2' | 'h3';
+const Grupo = `h${nivel + 1}` as 'h3' | 'h4';
+---
+
+<div class="explorar" data-resumo="explorar" data-base={`/${lang}/acervo`} data-unidade={t.registros} hidden>
+  <Titulo class="explorar-titulo">{t.explorarPor}</Titulo>
+  <div class="explorar-grade">
+    <section class="explorar-grupo explorar-tempo">
+      <Grupo>{t.porDecada}</Grupo>
+      <p class="explorar-dica">{t.linhaDoTempoDica}</p>
+      <ol class="linha-tempo" data-faceta="decada"></ol>
+    </section>
+    <section class="explorar-grupo">
+      <Grupo>{t.porTipo}</Grupo>
+      <ul class="fichas" data-faceta="papel" data-limite="12"></ul>
+    </section>
+    <section class="explorar-grupo">
+      <Grupo>{t.porCidade}</Grupo>
+      <ul class="fichas" data-faceta="cidade" data-limite="10"></ul>
+    </section>
+    <section class="explorar-grupo">
+      <Grupo>{t.porAcervo}</Grupo>
+      <ul class="acervos" data-faceta="acervo" data-limite="8"></ul>
+    </section>
+  </div>
+</div>
