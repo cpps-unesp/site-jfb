@@ -8,7 +8,7 @@ import { ehIdioma, formatarData, textos } from '../../lib/i18n';
 import { getItem, listarItens, resumoDe } from '../../lib/conteudo';
 import { grupoDe, navegacao } from '../../lib/navegacao';
 import { POR_PAGINA, ehLista, tituloLista } from '../../lib/rota';
-import { dividirPorTitulos } from '../../lib/secoes';
+import { dividirPorTitulos, semLinksQuebrados } from '../../lib/secoes';
 
 const { lang, slug } = Astro.params;
 if (!ehIdioma(lang) || !slug) return new Response(null, { status: 404 });
@@ -29,8 +29,14 @@ const titulo = lista ? tituloLista(lista, lang) : pagina!.titulo;
 const grupos = navegacao(lang);
 const grupo = grupoDe(Astro.url.pathname, grupos) ?? grupos.find((g) => g.id === 'projeto')!;
 const ehBanco = slug === 'banco-de-dados';
-// A Apresentação: a abertura em destaque e as listas escritas à mão lado a lado.
+// A Apresentação: a abertura em destaque e as listas escritas à mão lado a lado. Os
+// links para notícias que não existem no CMS viram texto (src/lib/secoes.ts).
 const partes = slug === 'apresentacao' && pagina ? dividirPorTitulos(pagina.conteudo) : null;
+if (partes) {
+  const slugsNoticias = new Set((await listarItens('noticias', lang)).map((n) => n.slug));
+  partes.abertura = semLinksQuebrados(partes.abertura, slugsNoticias);
+  for (const s of partes.secoes) s.blocos = semLinksQuebrados(s.blocos, slugsNoticias);
+}
 const [coordenacao, ...equipe] = lista === 'pesquisadores' ? itens : [];
 const u = (caminho: string) => `/${lang}/${caminho}`;
 ---

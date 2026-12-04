@@ -20,6 +20,8 @@ const idiomaTexto = lang === 'pt' ? undefined : 'pt-BR';
 
 <div class="esquema">
   <p class="esquema-abertura" lang={idiomaTexto}>{T.abertura}</p>
+  <!-- A ordem do código é a da leitura: a fonte à esquerda, as setas para o suporte e
+       as entidades à direita e, embaixo, o acervo. -->
   <div class="esquema-grade">
     <article class="no no-fonte">
       <Titulo class="no-titulo">{t.tipoFontes}</Titulo>
@@ -28,10 +30,10 @@ const idiomaTexto = lang === 'pt' ? undefined : 'pt-BR';
       <a class="no-link" href={consultaDe(lang, [['tipo', 'fonte']])}>{t.verRegistros(t.tipoFontes)}</a>
     </article>
 
-    <div class="liga liga-suporte" lang={idiomaTexto}>
-      <span class="liga-ponto ponto-fonte" aria-hidden="true"></span>
-      <span class="liga-rotulo">{T.achadaNoSuporte}</span>
-    </div>
+    <p class="liga liga-suporte" lang={idiomaTexto}>
+      <span class="liga-sujeito">{T.sujeitoFonte}</span>
+      <span class="liga-rotulos"><span class="liga-rotulo">{T.achadaNoSuporte}</span></span>
+    </p>
     <article class="no no-suporte">
       <Titulo class="no-titulo">{t.tipoSuportes}</Titulo>
       <p class="no-num" hidden data-resumo><span data-num="por_tipo.suporte.total"></span></p>
@@ -39,12 +41,14 @@ const idiomaTexto = lang === 'pt' ? undefined : 'pt-BR';
       <a class="no-link" href={consultaDe(lang, [['tipo', 'suporte']])}>{t.verRegistros(t.tipoSuportes)}</a>
     </article>
 
-    <div class="liga liga-entidade" lang={idiomaTexto}>
-      <span class="liga-ponto ponto-fonte" aria-hidden="true"></span>
-      <span class="liga-rotulo">{T.citaOPeriodico}</span>
-      <span class="liga-rotulo">{T.teveComoMediador}</span>
-      <span class="liga-rotulo">{T.teveComoProdutor}</span>
-    </div>
+    <p class="liga liga-entidade" lang={idiomaTexto}>
+      <span class="liga-sujeito">{T.sujeitoFonte}</span>
+      <span class="liga-rotulos">
+        <span class="liga-rotulo">{T.citaOPeriodico}</span><span class="visivel-leitor">,</span>
+        <span class="liga-rotulo">{T.teveComoMediador}</span><span class="visivel-leitor">,</span>
+        <span class="liga-rotulo">{T.teveComoProdutor}</span>
+      </span>
+    </p>
     <article class="no no-entidade">
       <Titulo class="no-titulo">{t.tipoEntidades}</Titulo>
       <p class="no-num no-num-duplo" hidden data-resumo>
@@ -60,12 +64,11 @@ const idiomaTexto = lang === 'pt' ? undefined : 'pt-BR';
       <p class="no-texto" lang={idiomaTexto}>{T.entidade}</p>
     </article>
 
-    <div class="liga liga-acervo" lang={idiomaTexto}>
-      <span class="liga-ponto ponto-fonte" aria-hidden="true"></span>
-      <span class="liga-ponto ponto-suporte" aria-hidden="true"></span>
-      <span class="liga-ponto ponto-entidade" aria-hidden="true"></span>
-      <span class="liga-rotulo">{T.estaNoAcervo}</span>
-    </div>
+    <p class="liga liga-acervo" lang={idiomaTexto}>
+      <span class="liga-pontos" aria-hidden="true"><i class="ponto-fonte"></i><i class="ponto-suporte"></i><i class="ponto-entidade"></i></span>
+      <span class="liga-sujeito">{T.sujeitoAcervo}</span>
+      <span class="liga-rotulos"><span class="liga-rotulo">{T.estaNoAcervo}</span></span>
+    </p>
     <article class="no no-acervo">
       <Titulo class="no-titulo">{t.tipoAcervos}</Titulo>
       <p class="no-num" hidden data-resumo><span data-num="por_tipo.acervo.total"></span></p>

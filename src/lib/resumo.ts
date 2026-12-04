@@ -87,6 +87,19 @@ export function categoriaDe(tipoFonte: string): Categoria {
   return 'outros';
 }
 
+// Fontes de cada grupo, com ou sem ano: o número que a consulta filtrada pelo grupo
+// (?tipo=fonte&papel=...) mostra. "Outros" é o resto, inclusive as fontes sem tipo.
+export function totaisDaLegenda(r: Resumo): Record<Categoria, number> {
+  const totais: Record<Categoria, number> = { imprensa: 0, comercio: 0, biblioteca: 0, outros: 0 };
+  for (const c of r.tipos_de_fonte) {
+    const cat = categoriaDe(c.valor);
+    if (cat !== 'outros') totais[cat] += c.total;
+  }
+  const todas = r.por_tipo.fonte?.total ?? 0;
+  totais.outros = Math.max(0, todas - totais.imprensa - totais.comercio - totais.biblioteca);
+  return totais;
+}
+
 export interface ColunaTempo {
   decada: number;
   total: number;

@@ -35,20 +35,83 @@ export function itensDaLista<B extends Bloco>(blocos: B[], minimo = 20): B[] {
   return blocos.filter((b) => b._type === 'block' && textoDe(b).length >= minimo);
 }
 
-// Texto corrido da abertura, frase a frase, até passar do mínimo: na página inicial
-// entra só o começo da Apresentação, sem os avisos ("Acesse aqui...") que vêm depois.
-export function primeirasFrases<B extends Bloco>(blocos: B[], minimo = 200): string {
-  const texto = blocos
-    .filter((b) => b._type === 'block')
-    .map(textoDe)
-    .filter(Boolean)
-    .join(' ')
-    .replace(/\s+/g, ' ');
-  const frases = texto.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])/);
-  let saida = '';
-  for (const f of frases) {
-    saida = saida ? `${saida} ${f}` : f;
-    if (saida.length >= minimo) break;
+// O começo da abertura, frase a frase, até passar do mínimo: na página inicial entra
+// só o começo da Apresentação, sem os avisos ("Acesse aqui...") que vêm depois. Corta
+// os próprios blocos, e não o texto: o itálico do título do projeto e os links ficam.
+type Trecho = { text?: string };
+type BlocoRico = Bloco & { children?: Trecho[] };
+
+const FIM_DE_FRASE = /[.!?](?=\s+[A-ZÀ-Ý]|\s*$)/g;
+
+// Os blocos do CMS são de vários tipos (texto, imagem, tabela...): aqui só o de texto
+// interessa, lido pelos campos que todos os blocos de texto têm.
+export function aberturaCurta<B extends { _type: string }>(blocos: B[], minimo = 200): B[] {
+  const saida: B[] = [];
+  let lidos = 0;
+  for (const original of blocos) {
+    const b = original as unknown as BlocoRico;
+    if (b._type !== 'block' || !textoDe(b)) continue;
+    const completo = (b.children ?? []).map((c) => c.text ?? '').join('');
+    let corte = -1;
+    for (const m of completo.matchAll(FIM_DE_FRASE)) {
+      const fim = (m.index ?? 0) + 1;
+      if (lidos + fim >= minimo) {
+        corte = fim;
+        break;
+      }
+    }
+    if (corte < 0) {
+      saida.push(original);
+      lidos += completo.length + 1;
+      continue;
+    }
+    // Mantém os trechos (spans) até o fim da frase; o último é cortado ali.
+    const filhos: Trecho[] = [];
+    let pos = 0;
+    for (const c of b.children ?? []) {
+      const texto = c.text ?? '';
+      if (pos + texto.length <= corte) filhos.push(c);
+      else {
+        if (corte > pos) filhos.push({ ...c, text: texto.slice(0, corte - pos) });
+        break;
+      }
+      pos += texto.length;
+    }
+    saida.push({ ...original, children: filhos });
+    break;
   }
   return saida;
+}
+
+// Texto corrido do começo da abertura (descrição para buscadores e testes).
+export function primeirasFrases<B extends { _type: string }>(blocos: B[], minimo = 200): string {
+  return aberturaCurta(blocos, minimo).map((b) => textoDe(b as unknown as Bloco)).join(' ').replace(/\s+/g, ' ').trim();
+}
+
+// Links internos para notícias que não existem no CMS (a Apresentação ainda aponta
+// para duas que não vieram do site antigo) viram texto, em vez de levar a uma página
+// de erro. O texto fica; só o link sai.
+type MarcaLink = { _key: string; _type: string; href?: string };
+type BlocoComLinks = { _type: string; markDefs?: MarcaLink[]; children?: { text?: string; marks?: string[] }[] };
+
+const LINK_DE_NOTICIA = /^\/(?:pt|en|fr)\/noticias\/([^/?#]+)\/?$/;
+
+export function semLinksQuebrados<B extends { _type: string }>(blocos: B[], noticias: Set<string>): B[] {
+  return blocos.map((original) => {
+    const b = original as unknown as BlocoComLinks;
+    const mortos = new Set(
+      (b.markDefs ?? [])
+        .filter((m) => {
+          const slug = m._type === 'link' ? LINK_DE_NOTICIA.exec(m.href ?? '')?.[1] : undefined;
+          return slug !== undefined && !noticias.has(slug);
+        })
+        .map((m) => m._key),
+    );
+    if (!mortos.size) return original;
+    return {
+      ...original,
+      markDefs: (b.markDefs ?? []).filter((m) => !mortos.has(m._key)),
+      children: (b.children ?? []).map((c) => (c.marks?.some((k) => mortos.has(k)) ? { ...c, marks: c.marks.filter((k) => !mortos.has(k)) } : c)),
+    };
+  });
 }

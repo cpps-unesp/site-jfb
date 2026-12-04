@@ -34,6 +34,7 @@ const pt = {
   creditos: 'Créditos',
   ultimasNoticias: 'Últimas notícias',
   verTodasNoticias: 'Ver todas as notícias',
+  arquivoNoticias: 'Arquivo de notícias',
   lerMais: 'Ler mais',
   por: 'Por',
   anexos: 'Arquivos',
@@ -65,7 +66,6 @@ const pt = {
   buscaRotulo: 'Buscar no banco de dados',
   buscaExemplo: 'Título, livraria, cidade…',
   buscar: 'Buscar',
-  ouVeja: 'Ou comece pela',
   tempoTitulo: 'As fontes no tempo',
   tempoSub: 'Cada quadrado é uma fonte, na década do volume em que ela foi encontrada.',
   tempoDescricao: (fontes: number, de: number, ate: number, pico: string, noPico: number) =>
@@ -88,7 +88,6 @@ const pt = {
   numLigacoes: 'ligações entre registros',
   numImagens: 'registros com imagem',
   comeceTitulo: 'Comece por aqui',
-  oProjeto: 'O projeto',
   lerApresentacao: 'Ler a apresentação',
   bancoComo: 'Como o banco se organiza',
   tipoFontes: 'Fontes',
@@ -132,7 +131,6 @@ const pt = {
   equipeTitulo: 'Equipe',
   coordenacao: 'Coordenação',
   verEquipe: 'Ver a equipe',
-  semImagem: 'sem imagem',
 };
 
 export type Textos = typeof pt;
@@ -153,6 +151,7 @@ const en: Textos = {
   creditos: 'Credits',
   ultimasNoticias: 'Latest news',
   verTodasNoticias: 'See all news',
+  arquivoNoticias: 'News archive',
   lerMais: 'Read more',
   por: 'By',
   anexos: 'Files',
@@ -173,7 +172,7 @@ const en: Textos = {
   descricaoSite:
     'French Newspapers in Brazil: a research project on the circulation of French periodicals in Brazil and cultural transfers in the press, 19th and 20th centuries.',
   projeto: 'Project',
-  consultar: 'Search',
+  consultar: 'Browse',
   rede: 'Network',
   panorama: 'Overview',
   sobreBanco: 'About the database',
@@ -182,7 +181,6 @@ const en: Textos = {
   buscaRotulo: 'Search the database',
   buscaExemplo: 'Title, bookshop, city…',
   buscar: 'Search',
-  ouVeja: 'Or start with the',
   tempoTitulo: 'Sources over time',
   tempoSub: 'Each square is a source, in the decade of the volume where it was found.',
   tempoDescricao: (fontes, de, ate, pico, noPico) =>
@@ -204,7 +202,6 @@ const en: Textos = {
   numLigacoes: 'links between records',
   numImagens: 'records with an image',
   comeceTitulo: 'Start here',
-  oProjeto: 'The project',
   lerApresentacao: 'Read the introduction',
   bancoComo: 'How the database is organised',
   tipoFontes: 'Sources',
@@ -247,7 +244,6 @@ const en: Textos = {
   equipeTitulo: 'Team',
   coordenacao: 'Coordination',
   verEquipe: 'See the team',
-  semImagem: 'no image',
 };
 
 const fr: Textos = {
@@ -266,6 +262,7 @@ const fr: Textos = {
   creditos: 'Crédits',
   ultimasNoticias: 'Dernières actualités',
   verTodasNoticias: 'Toutes les actualités',
+  arquivoNoticias: 'Archives des actualités',
   lerMais: 'Lire la suite',
   por: 'Par',
   anexos: 'Fichiers',
@@ -295,7 +292,6 @@ const fr: Textos = {
   buscaRotulo: 'Chercher dans la base de données',
   buscaExemplo: 'Titre, librairie, ville…',
   buscar: 'Chercher',
-  ouVeja: 'Ou commencez par le',
   tempoTitulo: 'Les sources dans le temps',
   tempoSub: 'Chaque carré est une source, dans la décennie du volume où elle a été trouvée.',
   tempoDescricao: (fontes, de, ate, pico, noPico) =>
@@ -317,7 +313,6 @@ const fr: Textos = {
   numLigacoes: 'liens entre notices',
   numImagens: 'notices avec image',
   comeceTitulo: 'Commencer ici',
-  oProjeto: 'Le projet',
   lerApresentacao: 'Lire la présentation',
   bancoComo: 'Comment la base est organisée',
   tipoFontes: 'Sources',
@@ -360,7 +355,6 @@ const fr: Textos = {
   equipeTitulo: 'Équipe',
   coordenacao: 'Coordination',
   verEquipe: "Voir l'équipe",
-  semImagem: 'sans image',
 };
 
 const TEXTOS: Record<Idioma, Textos> = { pt, en, fr };

@@ -12,6 +12,7 @@ import {
   pico,
   proporcao,
   tiposDa,
+  totaisDaLegenda,
   categoriaDe,
   type Categoria,
   type ColunaTempo,
@@ -48,21 +49,28 @@ function desenharTempo(r: Resumo, t: Textos, lang: Idioma, locale: string) {
   const total = colunas.reduce((s, c) => s + c.total, 0);
   const deAte = (d: number) => `${d}–${d + 9}`;
 
-  const descricao = t.tempoDescricao(total, r.fontes_no_tempo.primeiro_ano ?? colunas[0].decada, r.fontes_no_tempo.ultimo_ano ?? maior.decada, deAte(maior.decada), maior.total);
-  figura.querySelector('[data-tempo-descricao]')?.replaceChildren(
-    `${descricao} ${r.fontes_no_tempo.sem_ano ? t.tempoSemAno(r.fontes_no_tempo.sem_ano) : ''}`.trim(),
-  );
+  figura
+    .querySelector('[data-tempo-descricao]')
+    ?.replaceChildren(t.tempoDescricao(total, r.fontes_no_tempo.primeiro_ano ?? colunas[0].decada, r.fontes_no_tempo.ultimo_ano ?? maior.decada, deAte(maior.decada), maior.total));
+  // A fonte sem ano não entra no gráfico, mas entra na legenda e na consulta: o aviso fica à vista.
+  const nota = figura.querySelector<HTMLElement>('[data-tempo-nota]');
+  if (nota && r.fontes_no_tempo.sem_ano) {
+    nota.replaceChildren(t.tempoSemAno(r.fontes_no_tempo.sem_ano));
+    nota.removeAttribute('hidden');
+  }
 
-  // Legenda: cada grupo leva à consulta com as fontes daquele tipo.
+  // Legenda: cada grupo leva à consulta com as fontes daquele tipo, e o número ao lado
+  // é o que a consulta abre (todas as fontes do grupo, com ou sem ano).
   const somas = Object.fromEntries(CATEGORIAS.map((c) => [c, colunas.reduce((s, col) => s + col.porCategoria[c], 0)])) as Record<Categoria, number>;
+  const naLegenda = totaisDaLegenda(r);
   figura.querySelector('[data-tempo-legenda]')?.replaceChildren(
-    ...CATEGORIAS.filter((c) => somas[c] > 0).map((c) =>
+    ...CATEGORIAS.filter((c) => somas[c] > 0 || naLegenda[c] > 0).map((c) =>
       el(
         'li',
         {},
         c === 'outros'
-          ? el('span', { class: 'legenda-item' }, el('i', { class: `amostra cat-${c}`, 'aria-hidden': 'true' }), rotuloCategoria(c, t), el('span', { class: 'n' }, fmt(somas[c])))
-          : el('a', { class: 'legenda-item', href: consultaCategoria(c, lang) }, el('i', { class: `amostra cat-${c}`, 'aria-hidden': 'true' }), rotuloCategoria(c, t), el('span', { class: 'n' }, fmt(somas[c]))),
+          ? el('span', { class: 'legenda-item' }, el('i', { class: `amostra cat-${c}`, 'aria-hidden': 'true' }), rotuloCategoria(c, t), el('span', { class: 'n' }, fmt(naLegenda[c])))
+          : el('a', { class: 'legenda-item', href: consultaCategoria(c, lang) }, el('i', { class: `amostra cat-${c}`, 'aria-hidden': 'true' }), rotuloCategoria(c, t), el('span', { class: 'n' }, fmt(naLegenda[c]))),
       ),
     ),
   );
@@ -77,7 +85,9 @@ function desenharTempo(r: Resumo, t: Textos, lang: Idioma, locale: string) {
       : '');
   const padrao = () => leitura?.replaceChildren(explicar(maior));
 
-  const lista = figura.querySelector('[data-tempo-colunas]');
+  const lista = figura.querySelector<HTMLElement>('[data-tempo-colunas]');
+  // O número de colunas dá a largura mínima do gráfico (site.css): abaixo dela, ele rola de lado.
+  lista?.style.setProperty('--colunas', String(colunas.length));
   lista?.replaceChildren(
     ...colunas.map((c) => {
       const quadrados = CATEGORIAS.flatMap((k) => Array.from({ length: c.porCategoria[k] }, () => el('i', { class: `q cat-${k}` })));

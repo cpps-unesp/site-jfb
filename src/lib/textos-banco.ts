@@ -14,6 +14,11 @@ export const TEXTO_BANCO = {
   acervo: 'Acervos são as instituições que guardam o material pesquisado.',
   ligacoes:
     'Cada fonte diz quais periódicos ela cita, quem foi o mediador (quem fez o periódico chegar ao leitor, como uma livraria ou um agente), quem foi o produtor e em qual suporte ela foi achada; fontes, suportes e entidades indicam também o acervo onde estão guardados. As ligações valem nos dois sentidos.',
+  // Quem faz a ligação: a frase "A fonte foi achada no suporte" lida em ordem, para
+  // que no celular (numa coluna só) e no leitor de tela a seta não pareça sair do
+  // cartão de cima.
+  sujeitoFonte: 'A fonte',
+  sujeitoAcervo: 'Cada fonte, suporte ou entidade',
   // Rótulos das ligações, como a exportação os escreve.
   achadaNoSuporte: 'foi achada no suporte',
   citaOPeriodico: 'cita o periódico',

@@ -1,34 +1,39 @@
 ---
 // Página inicial, "o acervo em primeiro plano": abre pelo banco de dados (as fontes
-// no tempo, a busca e os números), explica o projeto e o banco, mostra os
-// periódicos e os percursos para começar a explorar, e deixa as leituras, a
-// equipe e as notícias em seções próprias, no fim. Os dados do banco vêm do
-// resumo.json, lido no navegador (src/scripts/inicio.ts).
+// no tempo, a busca e os números) e conduz em cinco seções: o projeto, a equipe e
+// como o banco se organiza; os periódicos; os percursos para explorar (com a Rede e o
+// Panorama); as leituras; e, numa faixa própria, as notícias. Os dados do banco vêm
+// do resumo.json, lido no navegador (src/scripts/inicio.ts).
 import { Image, PortableText } from 'emdash/ui';
 import Base from '../../layouts/Base.astro';
 import EsquemaBanco from '../../components/EsquemaBanco.astro';
 import { ehIdioma, formatarData, textos } from '../../lib/i18n';
 import { getAparencia, getItem, listarItens, resumoDe } from '../../lib/conteudo';
 import { consultaDe } from '../../lib/resumo';
-import { dividirPorTitulos, itensDaLista, primeirasFrases, secaoPorPalavra } from '../../lib/secoes';
+import { aberturaCurta, dividirPorTitulos, itensDaLista, secaoPorPalavra, semLinksQuebrados } from '../../lib/secoes';
 
 const { lang } = Astro.params;
 if (!ehIdioma(lang)) return new Response(null, { status: 404 });
 const t = textos(lang);
-const [aparencia, apresentacao, noticias, verbetes, exposicoes, pesquisadores] = await Promise.all([
+const [aparencia, apresentacao, paginaBanco, noticias, verbetes, exposicoes, pesquisadores] = await Promise.all([
   getAparencia(lang),
   getItem('paginas', 'apresentacao', lang),
+  getItem('paginas', 'banco-de-dados', lang),
   listarItens('noticias', lang),
   listarItens('verbetes', lang),
   listarItens('exposicoes', lang),
   listarItens('pesquisadores', lang),
 ]);
 
-// A Apresentação traz a abertura e, embaixo, as listas escritas à mão.
+// A Apresentação traz a abertura e, embaixo, as listas escritas à mão. Os links para
+// notícias que não existem no CMS viram texto (src/lib/secoes.ts).
+const slugsNoticias = new Set(noticias.map((n) => n.slug));
 const partes = dividirPorTitulos(apresentacao?.conteudo ?? []);
-const abertura = primeirasFrases(partes.abertura);
-const mural = itensDaLista(secaoPorPalavra(partes.secoes, ['noticias', 'news', 'actualites'])?.blocos ?? []).slice(0, 6);
-const ultimasPublicacoes = itensDaLista(secaoPorPalavra(partes.secoes, ['publicacoes', 'publications'])?.blocos ?? []).slice(0, 5);
+const abertura = aberturaCurta(partes.abertura);
+const mural = semLinksQuebrados(itensDaLista(secaoPorPalavra(partes.secoes, ['noticias', 'news', 'actualites'])?.blocos ?? []).slice(0, 7), slugsNoticias);
+const ultimasPublicacoes = semLinksQuebrados(itensDaLista(secaoPorPalavra(partes.secoes, ['publicacoes', 'publications'])?.blocos ?? []).slice(0, 5), slugsNoticias);
+// A primeira frase da página Banco de Dados abre o esquema do banco.
+const aberturaBanco = aberturaCurta(paginaBanco?.conteudo ?? [], 60);
 
 const [coordenacao, ...equipe] = pesquisadores;
 const comFoto = equipe.filter((p) => p.imagem);
@@ -40,9 +45,7 @@ const roteiro: [string, string][] = [
   ['comece', t.comeceTitulo],
   ['periodicos', t.periodicosTitulo],
   ['explorar', t.explorarTitulo],
-  ['vistas', t.vistasTitulo],
   ['leituras', t.leiturasTitulo],
-  ['equipe', t.equipeTitulo],
   ['noticias', t.noticias],
 ];
 const num = (id: string) => String(roteiro.findIndex(([i]) => i === id) + 1).padStart(2, '0');
@@ -52,7 +55,6 @@ const num = (id: string) => String(roteiro.findIndex(([i]) => i === id) + 1).pad
   <section class="capa" aria-labelledby="capa-titulo">
     <div class="capa-interna">
       <div class="capa-texto">
-        <p class="sobretitulo">{t.bancoDeDados}</p>
         <h1 id="capa-titulo" class="capa-titulo">{aparencia.nome}</h1>
         <p class="capa-chamada">{aparencia.chamada}</p>
         <form class="busca-capa" role="search" action={u('acervo')} method="get">
@@ -77,7 +79,10 @@ const num = (id: string) => String(roteiro.findIndex(([i]) => i === id) + 1).pad
         <ul class="tempo-legenda" data-tempo-legenda></ul>
         <p class="visivel-leitor" data-tempo-descricao></p>
         <p class="tempo-leitura" data-tempo-leitura aria-hidden="true"></p>
-        <ol class="tempo" data-tempo-colunas></ol>
+        <div class="tempo-rolagem">
+          <ol class="tempo" data-tempo-colunas></ol>
+        </div>
+        <p class="tempo-nota" data-tempo-nota hidden></p>
         <details class="tabela-dobravel">
           <summary>{t.verTabela}</summary>
           <div class="tabela-rolagem" tabindex="0" role="region" aria-label={t.tempoTitulo}>
@@ -135,14 +140,61 @@ const num = (id: string) => String(roteiro.findIndex(([i]) => i === id) + 1).pad
       <h2 id="comece-titulo">{t.comeceTitulo}</h2>
     </header>
     <div class="projeto">
-      <h3 class="projeto-titulo">{t.oProjeto}</h3>
       <div class="projeto-texto">
-        {abertura && <p class="projeto-abertura">{abertura}</p>}
+        <h3 class="sobretitulo"><a href={u('apresentacao')}>{t.apresentacao}</a></h3>
+        {
+          abertura.length > 0 && (
+            <div class="projeto-abertura">
+              <PortableText value={abertura} />
+            </div>
+          )
+        }
         <a class="seta" href={u('apresentacao')}>{t.lerApresentacao}</a>
       </div>
+      {
+        coordenacao && (
+          <a class="coordenacao" href={u(`pesquisadores/${coordenacao.slug}`)}>
+            {coordenacao.imagem && <Image image={coordenacao.imagem} alt="" width={240} height={240} class="coordenacao-foto" />}
+            <span class="coordenacao-texto">
+              <span class="sobretitulo">{t.coordenacao}</span>
+              <span class="coordenacao-nome">{coordenacao.titulo}</span>
+              <span class="coordenacao-papel">{resumoDe(coordenacao, 120)}</span>
+            </span>
+          </a>
+        )
+      }
     </div>
+
+    <div id="equipe" class="equipe-faixa">
+      <h3 class="rotulo-secao"><a href={u('pesquisadores')}>{t.equipeTitulo}</a></h3>
+      <ul class="mosaico">
+        {
+          comFoto.map((p) => (
+            <li>
+              <a href={u(`pesquisadores/${p.slug}`)}>
+                <Image image={p.imagem} alt="" width={120} height={120} class="mosaico-foto" />
+                <span>{p.titulo}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <ul class="links-secundarios">
+        <li><a class="seta" href={u('pesquisadores')}>{t.verEquipe}</a></li>
+        {semFoto.map((p) => <li><a class="seta" href={u(`pesquisadores/${p.slug}`)}>{p.titulo}</a></li>)}
+        <li><a class="seta" href={u('creditos')}>{t.creditos}</a></li>
+      </ul>
+    </div>
+
     <div class="banco">
       <h3 class="banco-titulo">{t.bancoComo}</h3>
+      {
+        aberturaBanco.length > 0 && (
+          <div class="banco-abertura">
+            <PortableText value={aberturaBanco} />
+          </div>
+        )
+      }
       <EsquemaBanco lang={lang} nivel="h4" />
       <p class="banco-acoes">
         <a class="botao" href={u('acervo')}>{t.consultar}</a>
@@ -210,57 +262,53 @@ const num = (id: string) => String(roteiro.findIndex(([i]) => i === id) + 1).pad
         <ul class="barras" data-acervos></ul>
       </article>
     </div>
-  </section>
-
-  <section id="vistas" class="secao" aria-labelledby="vistas-titulo">
-    <header class="secao-cabeca">
-      <span class="secao-num" aria-hidden="true">{num('vistas')}</span>
-      <h2 id="vistas-titulo">{t.vistasTitulo}</h2>
-    </header>
-    <div class="vistas">
-      <a class="vista vista-rede" href={u('acervo/rede')}>
-        <svg class="vista-desenho" viewBox="0 0 320 180" aria-hidden="true" focusable="false">
-          <g class="arestas">
-            <path d="M60 52 L150 92 L262 40 M150 92 L238 140 M150 92 L74 140 M60 52 L74 140 M262 40 L238 140 M150 92 L196 22 M238 140 L292 104 M74 140 L28 110"></path>
-          </g>
-          <circle class="no-mediador" cx="150" cy="92" r="15"></circle>
-          <circle class="no-periodico" cx="60" cy="52" r="10"></circle>
-          <circle class="no-periodico" cx="262" cy="40" r="12"></circle>
-          <circle class="no-periodico" cx="238" cy="140" r="9"></circle>
-          <circle class="no-mediador" cx="74" cy="140" r="8"></circle>
-          <circle class="no-periodico" cx="196" cy="22" r="6"></circle>
-          <circle class="no-ambos" cx="292" cy="104" r="6"></circle>
-          <circle class="no-periodico" cx="28" cy="110" r="5"></circle>
-        </svg>
-        <span class="vista-texto">
-          <span class="sobretitulo">{t.rede}</span>
-          <span class="vista-titulo">{t.redeTitulo}</span>
-          <span class="vista-descricao">{t.redeTexto}</span>
-          <span class="seta">{t.abrirRede}</span>
-        </span>
-      </a>
-      <a class="vista vista-panorama" href={u('acervo/panorama')}>
-        <svg class="vista-desenho" viewBox="0 0 320 180" aria-hidden="true" focusable="false">
-          <g class="grade-desenho"><path d="M20 160 H300 M20 120 H300 M20 80 H300 M20 40 H300"></path></g>
-          <g class="colunas-desenho">
-            <rect x="34" y="128" width="18" height="32"></rect>
-            <rect x="62" y="112" width="18" height="48"></rect>
-            <rect x="90" y="120" width="18" height="40"></rect>
-            <rect x="118" y="96" width="18" height="64"></rect>
-            <rect x="146" y="78" width="18" height="82"></rect>
-            <rect class="destacada" x="174" y="52" width="18" height="108"></rect>
-            <rect x="202" y="58" width="18" height="102"></rect>
-            <rect x="230" y="92" width="18" height="68"></rect>
-            <rect x="258" y="118" width="18" height="42"></rect>
-          </g>
-        </svg>
-        <span class="vista-texto">
-          <span class="sobretitulo">{t.panorama}</span>
-          <span class="vista-titulo">{t.panoramaTitulo}</span>
-          <span class="vista-descricao">{t.panoramaTexto}</span>
-          <span class="seta">{t.abrirPanorama}</span>
-        </span>
-      </a>
+    <div class="vistas-bloco">
+      <h3 class="rotulo-secao">{t.vistasTitulo}</h3>
+      <div class="vistas">
+        <a class="vista vista-rede" href={u('acervo/rede')}>
+          <svg class="vista-desenho" viewBox="0 0 320 180" aria-hidden="true" focusable="false">
+            <g class="arestas">
+              <path d="M60 52 L150 92 L262 40 M150 92 L238 140 M150 92 L74 140 M60 52 L74 140 M262 40 L238 140 M150 92 L196 22 M238 140 L292 104 M74 140 L28 110"></path>
+            </g>
+            <circle class="no-mediador" cx="150" cy="92" r="15"></circle>
+            <circle class="no-periodico" cx="60" cy="52" r="10"></circle>
+            <circle class="no-periodico" cx="262" cy="40" r="12"></circle>
+            <circle class="no-periodico" cx="238" cy="140" r="9"></circle>
+            <circle class="no-mediador" cx="74" cy="140" r="8"></circle>
+            <circle class="no-periodico" cx="196" cy="22" r="6"></circle>
+            <circle class="no-ambos" cx="292" cy="104" r="6"></circle>
+            <circle class="no-periodico" cx="28" cy="110" r="5"></circle>
+          </svg>
+          <span class="vista-texto">
+            <span class="sobretitulo">{t.rede}</span>
+            <span class="vista-titulo">{t.redeTitulo}</span>
+            <span class="vista-descricao">{t.redeTexto}</span>
+            <span class="seta">{t.abrirRede}</span>
+          </span>
+        </a>
+        <a class="vista vista-panorama" href={u('acervo/panorama')}>
+          <svg class="vista-desenho" viewBox="0 0 320 180" aria-hidden="true" focusable="false">
+            <g class="grade-desenho"><path d="M20 160 H300 M20 120 H300 M20 80 H300 M20 40 H300"></path></g>
+            <g class="colunas-desenho">
+              <rect x="34" y="128" width="18" height="32"></rect>
+              <rect x="62" y="112" width="18" height="48"></rect>
+              <rect x="90" y="120" width="18" height="40"></rect>
+              <rect x="118" y="96" width="18" height="64"></rect>
+              <rect x="146" y="78" width="18" height="82"></rect>
+              <rect class="destacada" x="174" y="52" width="18" height="108"></rect>
+              <rect x="202" y="58" width="18" height="102"></rect>
+              <rect x="230" y="92" width="18" height="68"></rect>
+              <rect x="258" y="118" width="18" height="42"></rect>
+            </g>
+          </svg>
+          <span class="vista-texto">
+            <span class="sobretitulo">{t.panorama}</span>
+            <span class="vista-titulo">{t.panoramaTitulo}</span>
+            <span class="vista-descricao">{t.panoramaTexto}</span>
+            <span class="seta">{t.abrirPanorama}</span>
+          </span>
+        </a>
+      </div>
     </div>
   </section>
 
@@ -313,93 +361,60 @@ const num = (id: string) => String(roteiro.findIndex(([i]) => i === id) + 1).pad
     </div>
   </section>
 
-  <section id="equipe" class="secao" aria-labelledby="equipe-titulo">
-    <header class="secao-cabeca">
-      <span class="secao-num" aria-hidden="true">{num('equipe')}</span>
-      <h2 id="equipe-titulo">{t.equipeTitulo}</h2>
-    </header>
-    <div class="equipe">
-      {
-        coordenacao && (
-          <a class="coordenacao" href={u(`pesquisadores/${coordenacao.slug}`)}>
-            {coordenacao.imagem && <Image image={coordenacao.imagem} alt="" width={320} height={320} class="coordenacao-foto" />}
-            <span class="sobretitulo">{t.coordenacao}</span>
-            <span class="coordenacao-nome">{coordenacao.titulo}</span>
-            <span class="coordenacao-papel">{resumoDe(coordenacao, 120)}</span>
-          </a>
-        )
-      }
-      <ul class="mosaico">
-        {
-          comFoto.map((p) => (
-            <li>
-              <a href={u(`pesquisadores/${p.slug}`)}>
-                <Image image={p.imagem} alt="" width={120} height={120} class="mosaico-foto" />
-                <span>{p.titulo}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-    <ul class="links-secundarios">
-      <li><a class="seta" href={u('pesquisadores')}>{t.verEquipe}</a></li>
-      {semFoto.map((p) => <li><a class="seta" href={u(`pesquisadores/${p.slug}`)}>{p.titulo}</a></li>)}
-      <li><a class="seta" href={u('creditos')}>{t.creditos}</a></li>
-    </ul>
-  </section>
-
   <section id="noticias" class="faixa-noticias" aria-labelledby="noticias-titulo">
     <div class="faixa-interna">
       <header class="secao-cabeca">
         <span class="secao-num" aria-hidden="true">{num('noticias')}</span>
         <h2 id="noticias-titulo">{t.noticias}</h2>
       </header>
-      <div class="noticias">
-        <div class="carrossel carrossel-noticias" data-carrossel>
-          <div class="carrossel-cabeca">
-            <p class="carrossel-estado" data-carrossel-estado aria-live="polite"></p>
-            <div class="carrossel-botoes">
-              <button type="button" data-carrossel-anterior aria-label={t.anteriores}>
-                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"></path></svg>
-              </button>
-              <button type="button" data-carrossel-seguinte aria-label={t.seguintes}>
-                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"></path></svg>
-              </button>
+      {
+        mural.length > 0 && (
+          <div class="mural">
+            <h3 class="rotulo-secao">{t.ultimasNoticias}</h3>
+            <div class="lista-escrita">
+              <PortableText value={mural} />
             </div>
+            <a class="seta" href={u('apresentacao')}>{t.lerApresentacao}</a>
           </div>
-          <ul class="carrossel-trilho" data-carrossel-trilho tabindex="0" aria-labelledby="noticias-titulo">
-            {
-              recentes.map((n) => (
-                <li class="cartao-noticia">
-                  <a href={u(`noticias/${n.slug}`)}>
-                    <span class:list={['cartao-noticia-imagem', !n.imagem && 'sem-imagem']}>
-                      {n.imagem ? <Image image={n.imagem} alt="" width={480} height={300} /> : <span class="cartao-noticia-ano">{n.data.slice(0, 4)}</span>}
-                    </span>
-                    <span class="meta">{formatarData(n.data, lang)}</span>
-                    <span class="cartao-noticia-titulo">{n.titulo}</span>
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-          <p class="secao-rodape">
-            <a class="seta" href={u('noticias')}>{t.verTodasNoticias}</a>
-          </p>
+        )
+      }
+      <div class="carrossel carrossel-noticias" data-carrossel>
+        <div class="carrossel-cabeca">
+          <h3 class="rotulo-secao" id="arquivo-titulo">{t.arquivoNoticias}</h3>
+          <p class="carrossel-estado" data-carrossel-estado aria-live="polite"></p>
+          <div class="carrossel-botoes">
+            <button type="button" data-carrossel-anterior aria-label={t.anteriores}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"></path></svg>
+            </button>
+            <button type="button" data-carrossel-seguinte aria-label={t.seguintes}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"></path></svg>
+            </button>
+          </div>
         </div>
-        {
-          mural.length > 0 && (
-            <aside class="mural" aria-labelledby="mural-titulo">
-              <h3 id="mural-titulo" class="rotulo-secao">
-                {t.ultimasNoticias}
-              </h3>
-              <div class="lista-escrita">
-                <PortableText value={mural} />
-              </div>
-              <a class="seta" href={u('apresentacao')}>{t.lerApresentacao}</a>
-            </aside>
-          )
-        }
+        <ul class="carrossel-trilho" data-carrossel-trilho tabindex="0" aria-labelledby="arquivo-titulo">
+          {
+            recentes.map((n) => (
+              <li class="cartao-noticia">
+                <a href={u(`noticias/${n.slug}`)}>
+                  <span class:list={['cartao-noticia-imagem', !n.imagem && 'sem-imagem']}>
+                    {n.imagem ? (
+                      <Image image={n.imagem} alt="" width={480} height={300} />
+                    ) : (
+                      <span class="cartao-noticia-ano" aria-hidden="true">
+                        {n.data.slice(0, 4)}
+                      </span>
+                    )}
+                  </span>
+                  <span class="meta">{formatarData(n.data, lang)}</span>
+                  <span class="cartao-noticia-titulo">{n.titulo}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="secao-rodape">
+          <a class="seta" href={u('noticias')}>{t.verTodasNoticias}</a>
+        </p>
       </div>
     </div>
   </section>

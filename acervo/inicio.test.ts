@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { linkAtivo } from '../src/lib/navegacao.ts';
-import { dividirPorTitulos, itensDaLista, primeirasFrases, secaoPorPalavra } from '../src/lib/secoes.ts';
-import { categoriaDe, colunasDoTempo, consultaDe, ehResumo, fichaDe, pico, proporcao, type Resumo } from '../src/lib/resumo.ts';
+import { aberturaCurta, dividirPorTitulos, itensDaLista, primeirasFrases, secaoPorPalavra, semLinksQuebrados } from '../src/lib/secoes.ts';
+import { categoriaDe, colunasDoTempo, consultaDe, ehResumo, fichaDe, pico, proporcao, totaisDaLegenda, type Resumo } from '../src/lib/resumo.ts';
 
 test('o link ativo é o de endereço mais longo que contém a página', () => {
   const urls = ['/pt/acervo', '/pt/acervo/rede', '/pt/acervo/panorama', '/pt/noticias', '/pt/banco-de-dados'];
@@ -50,6 +50,44 @@ test('a abertura na página inicial para no fim da frase que passa do mínimo', 
   assert.equal(primeirasFrases(blocos), longa);
   assert.equal(primeirasFrases([bloco('normal', 'Curta. Outra frase.')]), 'Curta. Outra frase.');
   assert.equal(primeirasFrases([]), '');
+});
+
+test('a abertura curta guarda o itálico do título e corta o último trecho no fim da frase', () => {
+  const span = (text: string, marks: string[] = []) => ({ _type: 'span', text, marks });
+  const b = {
+    _type: 'block',
+    style: 'normal',
+    markDefs: [],
+    children: [span('O projeto '), span('As transferências culturais na imprensa ', ['em']), span(`- ${'x'.repeat(200)} brasileiro. Acesse aqui o Banco de Dados (em breve).`)],
+  };
+  const outro = { _type: 'block', style: 'normal', markDefs: [], children: [span('Outro parágrafo.')] };
+  const [r, ...resto] = aberturaCurta([b, outro]);
+  assert.equal(resto.length, 0);
+  assert.equal(r.children.length, 3);
+  assert.deepEqual(r.children[1].marks, ['em']);
+  assert.ok(r.children[2].text.endsWith('brasileiro.'));
+  // o bloco original não muda
+  assert.ok(b.children[2].text.endsWith('(em breve).'));
+});
+
+test('link para notícia que não existe no CMS vira texto; os outros ficam', () => {
+  const b = {
+    _type: 'block',
+    style: 'normal',
+    markDefs: [
+      { _type: 'link', _key: 'a', href: '/pt/noticias/nao-existe' },
+      { _type: 'link', _key: 'b', href: '/pt/noticias/lancamento-de-livro' },
+      { _type: 'link', _key: 'c', href: 'https://www.even3.com.br/' },
+    ],
+    children: [
+      { _type: 'span', text: 'morta', marks: ['a', 'em'] },
+      { _type: 'span', text: 'viva', marks: ['b'] },
+      { _type: 'span', text: 'fora', marks: ['c'] },
+    ],
+  };
+  const [r] = semLinksQuebrados([b], new Set(['lancamento-de-livro']));
+  assert.deepEqual(r.markDefs.map((m) => m._key), ['b', 'c']);
+  assert.deepEqual(r.children.map((c) => c.marks), [['em'], ['b'], ['c']]);
 });
 
 test('sem títulos, tudo é abertura', () => {
@@ -116,4 +154,18 @@ test('endereços da ficha e da consulta filtrada', () => {
   assert.equal(proporcao(0, 10), 0);
   assert.equal(proporcao(1, 1000), 1.5);
   assert.equal(proporcao(5, 10), 50);
+});
+
+test('a legenda do gráfico mostra o que a consulta do grupo abre, com as fontes sem ano', () => {
+  const r = {
+    por_tipo: { fonte: { total: 10, rotulo: 'Fonte' } },
+    tipos_de_fonte: [
+      { valor: 'Catálogo - Biblioteca', total: 4 },
+      { valor: 'Propaganda', total: 2 },
+      { valor: 'Catálogo - Livraria', total: 1 },
+      { valor: 'Revista', total: 1 },
+    ],
+  } as unknown as Resumo;
+  // 10 fontes: 4 de biblioteca, 3 de comércio, nenhuma da imprensa e 3 no resto (1 revista e 2 sem tipo)
+  assert.deepEqual(totaisDaLegenda(r), { imprensa: 0, comercio: 3, biblioteca: 4, outros: 3 });
 });
