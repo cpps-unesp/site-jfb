@@ -17,6 +17,31 @@ from pathlib import Path
 DESTINO = Path(__file__).resolve().parent.parent / 'public' / 'static' / 'acervo'
 
 
+def resumo(dados: dict) -> dict:
+    """Números do banco para a página inicial, sem baixar a exportação inteira (resumo.json)."""
+    tipos: dict = {}
+    for r in dados['registros']:
+        tipos[r['tipo']] = tipos.get(r['tipo'], 0) + 1
+    pares = {tuple(sorted((r['idno'], l['para']))) + (l['codigo'],) for r in dados['registros'] for l in r['ligacoes']}
+    por_idno = {r['idno']: r for r in dados['registros']}
+    citados: dict = {}
+    for r in dados['registros']:
+        if r['tipo'] != 'fonte':
+            continue
+        for l in r['ligacoes']:
+            if l['codigo'] == 'cita':
+                citados[l['para']] = citados.get(l['para'], 0) + 1
+    mais_citados = sorted(citados.items(), key=lambda x: -x[1])[:8]
+    return {
+        'gerado_em': dados['gerado_em'],
+        'registros': len(dados['registros']),
+        'por_tipo': {t: {'total': n, 'rotulo': dados['tipos'].get(t, {}).get('rotulo', t)} for t, n in sorted(tipos.items(), key=lambda x: -x[1])},
+        'relacoes': len(pares),
+        'com_imagem': sum(1 for r in dados['registros'] if r['imagens']),
+        'mais_citados': [{'idno': i, 'titulo': por_idno[i]['titulo'], 'fontes': n} for i, n in mais_citados],
+    }
+
+
 def main(exportacao: Path, midia: Path) -> int:
     dados = json.loads(exportacao.read_text(encoding='utf-8'))
     if dados.get('formato') != 'acervo-ca/1':
@@ -42,6 +67,7 @@ def main(exportacao: Path, midia: Path) -> int:
     for nome in sorted(usadas):
         shutil.copyfile(midia / imagens[nome], pasta_imagens / nome)
     (DESTINO / 'dados.json').write_text(json.dumps(dados, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    (DESTINO / 'resumo.json').write_text(json.dumps(resumo(dados), ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'{len(dados["registros"])} registros e {len(usadas)} imagens em {DESTINO}')
     return 0
 
