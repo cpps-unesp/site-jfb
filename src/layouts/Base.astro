@@ -1,6 +1,7 @@
 ---
 import { IDIOMAS, LOCALE, textos, type Idioma } from '../lib/i18n';
-import { getAparencia, getMenuPrincipal } from '../lib/conteudo';
+import { getAparencia } from '../lib/conteudo';
+import { linkAtivo, navegacao } from '../lib/navegacao';
 import { TEMA } from '../lib/tema';
 
 interface Props {
@@ -8,15 +9,16 @@ interface Props {
   // Título da página; sem ele, o do site.
   titulo?: string | null;
   descricao?: string;
-  // Caminho da seção ativa no menu, sem o idioma (ex.: 'noticias').
-  secao?: string;
   ogImagem?: string | null;
   naoIndexar?: boolean;
+  // Página inicial: a capa ocupa a largura toda, sem a margem de cima das outras páginas.
+  inicio?: boolean;
 }
 
-const { lang, titulo, descricao, secao = '', ogImagem, naoIndexar } = Astro.props;
+const { lang, titulo, descricao, ogImagem, naoIndexar, inicio = false } = Astro.props;
 const t = textos(lang);
-const [aparencia, menu] = await Promise.all([getAparencia(lang), getMenuPrincipal(lang)]);
+const aparencia = await getAparencia(lang);
+const grupos = navegacao(lang);
 
 const tituloPagina = titulo ? `${titulo} · ${aparencia.nome}` : aparencia.nome;
 const descricaoPagina = descricao || aparencia.chamada;
@@ -25,7 +27,12 @@ const resto = caminho.replace(/^\/[a-z]{2}(?=\/|$)/, '');
 const alternativos = IDIOMAS.map((l) => ({ lang: l, href: new URL(`/${l}${resto || '/'}`, Astro.site).toString() }));
 const canonico = new URL(caminho, Astro.site).toString();
 const imagem = ogImagem ? new URL(ogImagem, Astro.site).toString() : null;
-const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split('/')[0] === secao;
+const ativo = linkAtivo(caminho, grupos.flatMap((g) => g.links.map((l) => l.url)));
+// Créditos e tabelas não estão no cabeçalho: ficam no mapa do rodapé.
+const extras = [
+  { rotulo: t.creditos, url: `/${lang}/creditos` },
+  { rotulo: t.tabelas, url: `/${lang}/tabelas-de-jornais-franceses` },
+];
 ---
 
 <!doctype html>
@@ -69,11 +76,16 @@ const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split
     {TEMA.fontes.map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
     <link rel="stylesheet" href="/static/css/site.css" />
   </head>
-  <body>
+  <body class:list={[inicio && 'pagina-inicio']}>
     <a class="pular" href="#conteudo">{t.pular}</a>
     <header class="topo">
-      <div class="topo-interno">
+      <div class="topo-linha">
         <a class="marca" href={`/${lang}/`} aria-label={`${aparencia.nome}, ${t.paginaInicial}`}>
+          <svg class="marca-sinal" viewBox="0 0 22 22" width="22" height="22" aria-hidden="true" focusable="false">
+            <rect x="0" y="12" width="10" height="10"></rect>
+            <rect x="12" y="12" width="10" height="10"></rect>
+            <rect class="marca-sinal-alto" x="0" y="0" width="10" height="10"></rect>
+          </svg>
           <span class="marca-nome" {...aparencia.edit?.title}>{aparencia.nome}</span>
         </a>
         <div class="ferramentas">
@@ -118,34 +130,71 @@ const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split
         </div>
       </div>
       <nav id="menu-principal" class="menu" aria-label={t.menuPrincipal}>
-        <ul>
-          {
-            menu.map((item) => (
-              <li>
-                <a href={item.url} aria-current={ativo(item.url) ? 'page' : undefined} rel={item.externo ? 'noopener' : undefined}>
-                  {item.rotulo}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
+        {
+          grupos.map((g) => (
+            <div class:list={['menu-grupo', `menu-${g.id}`]}>
+              <p class="menu-rotulo" id={`menu-grupo-${g.id}`}>
+                {g.rotulo}
+              </p>
+              <ul aria-labelledby={`menu-grupo-${g.id}`}>
+                {g.links.map((l, i) => (
+                  <li>
+                    <a
+                      href={l.url}
+                      class:list={[g.id === 'banco' && i === 0 && 'menu-principal-acao']}
+                      aria-current={l.url === ativo ? 'page' : undefined}
+                    >
+                      {l.rotulo}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
       </nav>
     </header>
-    <main id="conteudo" class="conteudo">
+    <main id="conteudo" class:list={['conteudo', inicio && 'conteudo-inicio']}>
       <slot />
     </main>
     <footer class="rodape">
-      <div class="apoio">
-        <span class="rotulo">{t.apoio}</span>
-        <a href="https://www.unesp.br/" rel="noopener"><img src="/static/img/logo-unesp.png" alt="Unesp" width="65" height="65" loading="lazy" /></a>
-        <a href="https://fapesp.br/" rel="noopener"><img src="/static/img/logo-fapesp.png" alt="FAPESP" width="100" height="21" loading="lazy" /></a>
-        <img src="/static/img/logo-cedaph.png" alt="CEDAPH" width="80" height="37" loading="lazy" />
-        <img src="/static/img/logo-cedap.png" alt="CEDAP" width="80" height="41" loading="lazy" />
-      </div>
-      <div class="fim">
-        {aparencia.email && <a href={`mailto:${aparencia.email}`}>{aparencia.email}</a>}
-        {aparencia.endereco && <span class="pre-linha">{aparencia.endereco}</span>}
-        <a href="/_emdash/admin" rel="nofollow">{t.areaRestrita}</a>
+      <div class="rodape-interno">
+        <div class="rodape-marca">
+          <p class="rodape-nome">{aparencia.nome}</p>
+          <p class="rodape-chamada">{aparencia.chamada}</p>
+        </div>
+        <nav class="rodape-mapa" aria-label={t.mapaDoSite}>
+          {
+            grupos.map((g) => (
+              <div>
+                <p class="rodape-rotulo" id={`rodape-grupo-${g.id}`}>
+                  {g.rotulo}
+                </p>
+                <ul aria-labelledby={`rodape-grupo-${g.id}`}>
+                  {(g.id === 'projeto' ? [...g.links, ...extras] : g.links).map((l) => (
+                    <li>
+                      <a href={l.url}>{l.rotulo}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </nav>
+        <div class="apoio">
+          <p class="rodape-rotulo">{t.apoio}</p>
+          <div class="apoio-logos">
+            <a href="https://www.unesp.br/" rel="noopener"><img src="/static/img/logo-unesp.png" alt="Unesp" width="65" height="65" loading="lazy" /></a>
+            <a href="https://fapesp.br/" rel="noopener"><img src="/static/img/logo-fapesp.png" alt="FAPESP" width="100" height="21" loading="lazy" /></a>
+            <img src="/static/img/logo-cedaph.png" alt="CEDAPH" width="80" height="37" loading="lazy" />
+            <img src="/static/img/logo-cedap.png" alt="CEDAP" width="80" height="41" loading="lazy" />
+          </div>
+        </div>
+        <div class="fim">
+          {aparencia.email && <a href={`mailto:${aparencia.email}`}>{aparencia.email}</a>}
+          {aparencia.endereco && <span class="pre-linha">{aparencia.endereco}</span>}
+          <a href="/_emdash/admin" rel="nofollow">{t.areaRestrita}</a>
+        </div>
       </div>
     </footer>
     <script is:inline>

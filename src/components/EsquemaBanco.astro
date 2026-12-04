@@ -1,0 +1,77 @@
+---
+// "Como o banco se organiza": os quatro tipos de registro e as ligações entre eles,
+// com o texto público que explica o banco. Os números entram pelo navegador, a
+// partir do resumo.json (src/scripts/resumo-cliente.ts); sem eles, o esquema fica só com o texto.
+import { textos, type Idioma } from '../lib/i18n';
+import { consultaDe } from '../lib/resumo';
+import { TEXTO_BANCO as T } from '../lib/textos-banco';
+
+interface Props {
+  lang: Idioma;
+  // Nível dos títulos dos quatro tipos, conforme a página onde o esquema entra.
+  nivel?: 'h2' | 'h3' | 'h4';
+}
+const { lang, nivel = 'h3' } = Astro.props;
+const t = textos(lang);
+const Titulo = nivel;
+// O texto ainda não tem tradução: em en e fr vai em português, marcado como tal.
+const idiomaTexto = lang === 'pt' ? undefined : 'pt-BR';
+---
+
+<div class="esquema">
+  <p class="esquema-abertura" lang={idiomaTexto}>{T.abertura}</p>
+  <div class="esquema-grade">
+    <article class="no no-fonte">
+      <Titulo class="no-titulo">{t.tipoFontes}</Titulo>
+      <p class="no-num" hidden data-resumo><span data-num="por_tipo.fonte.total"></span></p>
+      <p class="no-texto" lang={idiomaTexto}>{T.fonte}</p>
+      <a class="no-link" href={consultaDe(lang, [['tipo', 'fonte']])}>{t.verRegistros(t.tipoFontes)}</a>
+    </article>
+
+    <div class="liga liga-suporte" lang={idiomaTexto}>
+      <span class="liga-ponto ponto-fonte" aria-hidden="true"></span>
+      <span class="liga-rotulo">{T.achadaNoSuporte}</span>
+    </div>
+    <article class="no no-suporte">
+      <Titulo class="no-titulo">{t.tipoSuportes}</Titulo>
+      <p class="no-num" hidden data-resumo><span data-num="por_tipo.suporte.total"></span></p>
+      <p class="no-texto" lang={idiomaTexto}>{T.suporte}</p>
+      <a class="no-link" href={consultaDe(lang, [['tipo', 'suporte']])}>{t.verRegistros(t.tipoSuportes)}</a>
+    </article>
+
+    <div class="liga liga-entidade" lang={idiomaTexto}>
+      <span class="liga-ponto ponto-fonte" aria-hidden="true"></span>
+      <span class="liga-rotulo">{T.citaOPeriodico}</span>
+      <span class="liga-rotulo">{T.teveComoMediador}</span>
+      <span class="liga-rotulo">{T.teveComoProdutor}</span>
+    </div>
+    <article class="no no-entidade">
+      <Titulo class="no-titulo">{t.tipoEntidades}</Titulo>
+      <p class="no-num no-num-duplo" hidden data-resumo>
+        <a href={consultaDe(lang, [['tipo', 'organizacao']])}>
+          <span data-num="por_tipo.organizacao.total"></span>
+          <small data-texto="por_tipo.organizacao.rotulo"></small>
+        </a>
+        <a href={consultaDe(lang, [['tipo', 'pessoa']])}>
+          <span data-num="por_tipo.pessoa.total"></span>
+          <small data-texto="por_tipo.pessoa.rotulo"></small>
+        </a>
+      </p>
+      <p class="no-texto" lang={idiomaTexto}>{T.entidade}</p>
+    </article>
+
+    <div class="liga liga-acervo" lang={idiomaTexto}>
+      <span class="liga-ponto ponto-fonte" aria-hidden="true"></span>
+      <span class="liga-ponto ponto-suporte" aria-hidden="true"></span>
+      <span class="liga-ponto ponto-entidade" aria-hidden="true"></span>
+      <span class="liga-rotulo">{T.estaNoAcervo}</span>
+    </div>
+    <article class="no no-acervo">
+      <Titulo class="no-titulo">{t.tipoAcervos}</Titulo>
+      <p class="no-num" hidden data-resumo><span data-num="por_tipo.acervo.total"></span></p>
+      <p class="no-texto" lang={idiomaTexto}>{T.acervo}</p>
+      <a class="no-link" href={consultaDe(lang, [['tipo', 'acervo']])}>{t.verRegistros(t.tipoAcervos)}</a>
+    </article>
+  </div>
+  <p class="esquema-ligacoes" lang={idiomaTexto}>{T.ligacoes}</p>
+</div>

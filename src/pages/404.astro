@@ -9,8 +9,12 @@ const t = textos(lang);
 
 <Base lang={lang} titulo={t.naoEncontrada} naoIndexar>
   <div class="erro-pagina">
+    <p class="erro-numero" aria-hidden="true">404</p>
     <h1>{t.naoEncontrada}</h1>
     <p>{t.naoEncontradaTexto}</p>
-    <p><a class="botao" href={`/${lang}/`}>{t.voltarInicio}</a></p>
+    <p class="banco-acoes">
+      <a class="botao" href={`/${lang}/`}>{t.voltarInicio}</a>
+      <a class="seta" href={`/${lang}/acervo`}>{t.consultar}</a>
+    </p>
   </div>
 </Base>

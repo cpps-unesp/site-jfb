@@ -3,9 +3,12 @@
 // (/pt/noticias, /pt/verbetes, /pt/pesquisadores, /pt/exposicoes).
 import { Image, PortableText } from 'emdash/ui';
 import Base from '../../layouts/Base.astro';
+import EsquemaBanco from '../../components/EsquemaBanco.astro';
 import { ehIdioma, formatarData, textos } from '../../lib/i18n';
 import { getItem, listarItens, resumoDe } from '../../lib/conteudo';
+import { grupoDe, navegacao } from '../../lib/navegacao';
 import { POR_PAGINA, ehLista, tituloLista } from '../../lib/rota';
+import { dividirPorTitulos } from '../../lib/secoes';
 
 const { lang, slug } = Astro.params;
 if (!ehIdioma(lang) || !slug) return new Response(null, { status: 404 });
@@ -22,66 +25,172 @@ const totalPaginas = lista === 'noticias' ? Math.max(1, Math.ceil(itens.length /
 if (lista === 'noticias') itens = itens.slice((paginaAtual - 1) * POR_PAGINA, paginaAtual * POR_PAGINA);
 if (paginaAtual > totalPaginas) return new Response(null, { status: 404 });
 const titulo = lista ? tituloLista(lista, lang) : pagina!.titulo;
+
+const grupos = navegacao(lang);
+const grupo = grupoDe(Astro.url.pathname, grupos) ?? grupos.find((g) => g.id === 'projeto')!;
+const ehBanco = slug === 'banco-de-dados';
+// A Apresentação: a abertura em destaque e as listas escritas à mão lado a lado.
+const partes = slug === 'apresentacao' && pagina ? dividirPorTitulos(pagina.conteudo) : null;
+const [coordenacao, ...equipe] = lista === 'pesquisadores' ? itens : [];
+const u = (caminho: string) => `/${lang}/${caminho}`;
 ---
 
-<Base lang={lang} titulo={titulo} secao={slug} descricao={pagina ? resumoDe(pagina) : undefined}>
+<Base lang={lang} titulo={titulo} descricao={pagina ? resumoDe(pagina) : undefined}>
+  <header class="cabeca-pagina">
+    <p class="sobretitulo">{grupo.rotulo}</p>
+    <h1 {...pagina?.edit?.title}>{titulo}</h1>
+  </header>
+
   {
-    pagina && (
-      <article>
-        <header class="cabeca">
-          <h1 {...pagina.edit?.title}>{pagina.titulo}</h1>
-        </header>
-        {pagina.imagem && (
-          <figure class="capa">
-            <Image image={pagina.imagem} alt={pagina.imagem.alt || ''} />
-          </figure>
-        )}
-        <div class="prosa" {...pagina.edit?.conteudo}>
-          <PortableText value={pagina.conteudo} />
-        </div>
-        {slug === 'banco-de-dados' && (
-          <p class="mais">
-            <a class="botao" href={`/${lang}/acervo`}>Consultar o banco de dados →</a>
-          </p>
-        )}
-      </article>
-    )
-  }
-  {
-    lista && (
-      <section>
-        <header class="cabeca">
-          <h1>{titulo}</h1>
-        </header>
-        {itens.length === 0 && <p>{t.semItens}</p>}
-        <ul class:list={['lista', lista === 'pesquisadores' && 'com-foto']}>
-          {itens.map((item) => (
-            <li>
-              {lista === 'pesquisadores' &&
-                (item.imagem ? <Image image={item.imagem} alt="" width={96} height={96} /> : <span class="foto-vazia" />)}
-              <div>
-                <h2>
-                  <a href={`/${lang}/${lista}/${item.slug}`}>{item.titulo}</a>
-                </h2>
-                {item.subtitulo && <p>{item.subtitulo}</p>}
-                {(item.data || item.autor) && lista !== 'pesquisadores' && (
-                  <p class="meta">
-                    {[item.autor, formatarData(item.data, lang)].filter(Boolean).join(' · ')}
-                  </p>
-                )}
-                {lista !== 'pesquisadores' && resumoDe(item) && <p>{resumoDe(item)}</p>}
-              </div>
-            </li>
-          ))}
-        </ul>
-        {totalPaginas > 1 && (
-          <nav class="paginacao" aria-label={t.paginaDe(paginaAtual, totalPaginas)}>
-            {paginaAtual > 1 ? <a href={`?pagina=${paginaAtual - 1}`}>← {t.proxima}</a> : <span />}
-            <span>{t.paginaDe(paginaAtual, totalPaginas)}</span>
-            {paginaAtual < totalPaginas ? <a href={`?pagina=${paginaAtual + 1}`}>{t.anterior} →</a> : <span />}
-          </nav>
-        )}
+    ehBanco && (
+      <section class="banco-esquema" aria-labelledby="banco-esquema-titulo">
+        <h2 id="banco-esquema-titulo" class="rotulo-secao">
+          {t.bancoComo}
+        </h2>
+        <EsquemaBanco lang={lang} nivel="h3" />
+        <p class="banco-acoes">
+          <a class="botao" href={u('acervo')}>{t.consultar}</a>
+          <a class="seta" href={u('acervo/rede')}>{t.rede}</a>
+          <a class="seta" href={u('acervo/panorama')}>{t.panorama}</a>
+        </p>
       </section>
     )
   }
+
+  {
+    pagina && (
+      <div class="pagina-grade">
+        <article class="pagina-corpo">
+          {pagina.imagem && (
+            <figure class="figura-abertura">
+              <Image image={pagina.imagem} alt={pagina.imagem.alt || ''} />
+            </figure>
+          )}
+          {partes ? (
+            <>
+              <div class="prosa prosa-abertura" {...pagina.edit?.conteudo}>
+                <PortableText value={partes.abertura} />
+              </div>
+              <div class="listas-escritas">
+                {partes.secoes.map((s) => (
+                  <section>
+                    <h2 class="rotulo-secao">{s.titulo}</h2>
+                    <div class="lista-escrita">
+                      <PortableText value={s.blocos} />
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div class="prosa" {...pagina.edit?.conteudo}>
+              <PortableText value={pagina.conteudo} />
+            </div>
+          )}
+        </article>
+        <nav class="nesta-secao" aria-labelledby="nesta-secao-rotulo">
+          <p id="nesta-secao-rotulo" class="rotulo-secao">
+            {grupo.rotulo}
+          </p>
+          <ul>
+            {grupo.links.map((l) => (
+              <li>
+                <a href={l.url} aria-current={l.url === Astro.url.pathname.replace(/\/+$/, '') ? 'page' : undefined}>
+                  {l.rotulo}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    )
+  }
+
+  {lista && itens.length === 0 && <p class="vazio">{t.semItens}</p>}
+
+  {
+    lista === 'noticias' && itens.length > 0 && (
+      <ol class="indice-noticias">
+        {itens.map((n) => (
+          <li>
+            <p class="indice-data">
+              <time datetime={n.data.slice(0, 10)}>{formatarData(n.data, lang)}</time>
+            </p>
+            <div class="indice-texto">
+              <h2>
+                <a href={u(`noticias/${n.slug}`)}>{n.titulo}</a>
+              </h2>
+              {n.autor && <p class="meta">{n.autor}</p>}
+              {resumoDe(n) && <p>{resumoDe(n)}</p>}
+            </div>
+            {n.imagem ? <Image image={n.imagem} alt="" width={240} height={160} class="indice-imagem" /> : <span class="indice-imagem vazia" />}
+          </li>
+        ))}
+      </ol>
+    )
+  }
+
+  {
+    (lista === 'verbetes' || lista === 'exposicoes') && itens.length > 0 && (
+      <ul class="cartoes">
+        {itens.map((v) => (
+          <li class="cartao">
+            {v.imagem && <Image image={v.imagem} alt="" width={480} height={300} class="cartao-imagem-topo" />}
+            <h2>
+              <a href={u(`${lista}/${v.slug}`)}>{v.titulo}</a>
+            </h2>
+            {v.subtitulo && <p class="cartao-sub">{v.subtitulo}</p>}
+            {(v.autor || v.data) && <p class="meta">{[v.autor, formatarData(v.data, lang)].filter(Boolean).join(' · ')}</p>}
+            {resumoDe(v) && <p>{resumoDe(v, 180)}</p>}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  {
+    lista === 'pesquisadores' && coordenacao && (
+      <div class="equipe-pagina">
+        <a class="coordenacao" href={u(`pesquisadores/${coordenacao.slug}`)}>
+          {coordenacao.imagem && <Image image={coordenacao.imagem} alt="" width={320} height={320} class="coordenacao-foto" />}
+          <span class="sobretitulo">{t.coordenacao}</span>
+          <span class="coordenacao-nome">{coordenacao.titulo}</span>
+          <span class="coordenacao-papel">{resumoDe(coordenacao, 120)}</span>
+        </a>
+        <ul class="retratos">
+          {equipe.map((p) => (
+            <li>
+              <a href={u(`pesquisadores/${p.slug}`)}>
+                {p.imagem ? <Image image={p.imagem} alt="" width={160} height={160} class="retrato-foto" /> : <span class="retrato-foto vazia" />}
+                <span class="retrato-nome">{p.titulo}</span>
+                {p.imagem && <span class="retrato-resumo">{resumoDe(p, 110)}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  {
+    totalPaginas > 1 && (
+      <nav class="paginacao" aria-label={t.paginaDe(paginaAtual, totalPaginas)}>
+        {paginaAtual > 1 ? <a href={`?pagina=${paginaAtual - 1}`}>← {t.proxima}</a> : <span />}
+        <span>{t.paginaDe(paginaAtual, totalPaginas)}</span>
+        {paginaAtual < totalPaginas ? <a href={`?pagina=${paginaAtual + 1}`}>{t.anterior} →</a> : <span />}
+      </nav>
+    )
+  }
 </Base>
+
+<script>
+  // Números do esquema do banco (só a página Sobre o banco tem elementos data-num).
+  import { LOCALE, ehIdioma } from '../../lib/i18n';
+  import { carregarResumo, preencherNumeros } from '../../scripts/resumo-cliente';
+  if (document.querySelector('[data-num]')) {
+    const codigo = document.documentElement.lang.slice(0, 2);
+    void carregarResumo().then((r) => {
+      if (r) preencherNumeros(r, LOCALE[ehIdioma(codigo) ? codigo : 'pt'].html);
+    });
+  }
+</script>

@@ -13,26 +13,29 @@ const item = await getItem(colecao, slug, lang);
 if (!item) return new Response(null, { status: 404 });
 const meta = [colecao === 'pesquisadores' ? '' : item.autor, formatarData(item.data, lang)].filter(Boolean);
 const ogImagem = item.imagem?.src ?? null;
+const retrato = colecao === 'pesquisadores';
 ---
 
-<Base lang={lang} titulo={item.titulo} secao={colecao} descricao={resumoDe(item)} ogImagem={ogImagem}>
-  <article>
-    <header class="cabeca">
-      <p class="meta"><a href={`/${lang}/${colecao}`}>{tituloLista(colecao, lang)}</a></p>
+<Base lang={lang} titulo={item.titulo} descricao={resumoDe(item)} ogImagem={ogImagem}>
+  <article class:list={['item', retrato && 'item-retrato']}>
+    <header class="cabeca-pagina cabeca-item">
+      <p class="sobretitulo"><a href={`/${lang}/${colecao}`}>{tituloLista(colecao, lang)}</a></p>
       <h1 {...item.edit?.title}>{item.titulo}</h1>
-      {item.subtitulo && <p class="sub" {...item.edit?.subtitulo}>{item.subtitulo}</p>}
+      {item.subtitulo && <p class="cabeca-linha" {...item.edit?.subtitulo}>{item.subtitulo}</p>}
       {meta.length > 0 && <p class="meta">{meta.join(' · ')}</p>}
     </header>
-    {
-      item.imagem && (
-        <figure class="capa">
-          <Image image={item.imagem} alt={item.imagem.alt || ''} />
-        </figure>
-      )
-    }
-    <div class="prosa" {...item.edit?.conteudo}>
-      <PortableText value={item.conteudo} />
+    <div class="item-corpo">
+      {
+        item.imagem && (
+          <figure class:list={['figura-abertura', retrato && 'figura-retrato']}>
+            <Image image={item.imagem} alt={item.imagem.alt || (retrato ? item.titulo : '')} />
+          </figure>
+        )
+      }
+      <div class="prosa" {...item.edit?.conteudo}>
+        <PortableText value={item.conteudo} />
+      </div>
     </div>
-    <p class="mais"><a href={`/${lang}/${colecao}`}>← {tituloLista(colecao, lang)}</a></p>
+    <p class="voltar"><a class="seta seta-volta" href={`/${lang}/${colecao}`}>{tituloLista(colecao, lang)}</a></p>
   </article>
 </Base>
