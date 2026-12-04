@@ -25,6 +25,7 @@ import {
   listarItens,
   primeiraFrase,
   resumoDe,
+  semLinksQuebrados,
   tituloEmItalico,
   trechoDoTexto,
 } from '../../lib/conteudo';
@@ -55,6 +56,14 @@ const fraseProjeto = apresentacao ? primeiraFrase(apresentacao) : [];
 const fraseBanco = banco ? primeiraFrase(banco) : [];
 const ultimasNoticias = apresentacao ? trechoDoTexto(apresentacao, /not[ií]cia|news|nouvelle|actualit/i, 6) : null;
 const ultimasPublicacoes = apresentacao ? trechoDoTexto(apresentacao, /publica/i, 4) : null;
+// Links para notícias que não existem na coleção perdem o link e ficam só como texto.
+const slugsDeNoticias = new Set(noticias.map((n) => n.slug));
+const noticiaExiste = (href: string) => {
+  const m = /^\/[a-z]{2}\/noticias\/([^/?#]+)\/?$/.exec(href);
+  return !m || slugsDeNoticias.has(decodeURIComponent(m[1]));
+};
+const blocosNoticias = ultimasNoticias ? semLinksQuebrados(ultimasNoticias.blocos, noticiaExiste) : [];
+const blocosPublicacoes = ultimasPublicacoes ? semLinksQuebrados(ultimasPublicacoes.blocos, noticiaExiste) : [];
 const coordenacao = coordenacaoDe(pesquisadores, creditos);
 
 // Carrossel: a exposição e os destaques do CMS com link; os periódicos com capa entram
@@ -213,7 +222,7 @@ const tiposDoBanco = [
               <section class="jornal-ultimas" aria-labelledby="ultimas-titulo">
                 <h3 id="ultimas-titulo" class="jornal-rubrica">{ultimasNoticias.titulo}</h3>
                 <ul class="jornal-lista">
-                  {ultimasNoticias.blocos.map((b) => (
+                  {blocosNoticias.map((b) => (
                     <li>
                       <PortableText value={[b]} />
                     </li>
@@ -374,7 +383,7 @@ const tiposDoBanco = [
             <section class="leituras" aria-labelledby="ultimas-publicacoes-titulo">
               <h3 id="ultimas-publicacoes-titulo" class="leituras-rubrica">{ultimasPublicacoes.titulo}</h3>
               <ul class="publicacoes-lista">
-                {ultimasPublicacoes.blocos.map((b) => (
+                {blocosPublicacoes.map((b) => (
                   <li>
                     <PortableText value={[b]} />
                   </li>

@@ -325,3 +325,20 @@ export function coordenacaoDe(pesquisadores: Item[], creditos: Item | null): Ite
   const nomes = normalizar(textoDoBloco(seguinte));
   return pesquisadores.find((p) => p.titulo && nomes.includes(normalizar(p.titulo))) ?? null;
 }
+
+// Tira os links internos que não levam a lugar nenhum (o texto fica). A Apresentação
+// traz links para notícias do site antigo que não vieram na migração (ver
+// migracao/relatorio.md, "Links internos sem destino conhecido"); na página inicial,
+// eles dariam 404.
+type Marca = { _key?: string; _type?: string; href?: string };
+
+export function semLinksQuebrados(blocos: PortableTextBlock[], existe: (href: string) => boolean): PortableTextBlock[] {
+  return blocos.map((b) => {
+    const marcas = (b as { markDefs?: Marca[] }).markDefs;
+    if (!Array.isArray(marcas)) return b;
+    const quebradas = new Set(marcas.filter((m) => m._type === 'link' && typeof m.href === 'string' && !existe(m.href)).map((m) => m._key));
+    if (!quebradas.size) return b;
+    const filhos = ((b as BlocoDeTexto).children ?? []).map((c) => (c.marks?.some((m) => quebradas.has(m)) ? { ...c, marks: c.marks.filter((m) => !quebradas.has(m)) } : c));
+    return { ...b, markDefs: marcas.filter((m) => !quebradas.has(m._key)), children: filhos } as PortableTextBlock;
+  });
+}
