@@ -1,6 +1,7 @@
 ---
 import { IDIOMAS, LOCALE, textos, type Idioma } from '../lib/i18n';
-import { getAparencia, getMenuPrincipal } from '../lib/conteudo';
+import { getAparencia } from '../lib/conteudo';
+import { getNavegacao, secaoDe } from '../lib/navegacao';
 import { TEMA } from '../lib/tema';
 
 interface Props {
@@ -12,11 +13,13 @@ interface Props {
   secao?: string;
   ogImagem?: string | null;
   naoIndexar?: boolean;
+  // Arquivos buscados já no <head> (o resumo do banco, na página inicial).
+  preCarregar?: string[];
 }
 
-const { lang, titulo, descricao, secao = '', ogImagem, naoIndexar } = Astro.props;
+const { lang, titulo, descricao, secao = '', ogImagem, naoIndexar, preCarregar = [] } = Astro.props;
 const t = textos(lang);
-const [aparencia, menu] = await Promise.all([getAparencia(lang), getMenuPrincipal(lang)]);
+const [aparencia, grupos] = await Promise.all([getAparencia(lang), getNavegacao(lang)]);
 
 const tituloPagina = titulo ? `${titulo} · ${aparencia.nome}` : aparencia.nome;
 const descricaoPagina = descricao || aparencia.chamada;
@@ -25,7 +28,11 @@ const resto = caminho.replace(/^\/[a-z]{2}(?=\/|$)/, '');
 const alternativos = IDIOMAS.map((l) => ({ lang: l, href: new URL(`/${l}${resto || '/'}`, Astro.site).toString() }));
 const canonico = new URL(caminho, Astro.site).toString();
 const imagem = ogImagem ? new URL(ogImagem, Astro.site).toString() : null;
-const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split('/')[0] === secao;
+const atual = secaoDe(secao);
+const limpo = (u: string) => u.replace(/\/$/, '');
+const ehAtual = (url: string) => limpo(url) === limpo(caminho);
+const grupoAtivo = (g: (typeof grupos)[number]) =>
+  (!!atual && g.id === atual.grupo) || ehAtual(g.url) || g.itens.some((i) => ehAtual(i.url));
 ---
 
 <!doctype html>
@@ -67,17 +74,30 @@ const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split
     </script>
     <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml" />
     {TEMA.fontes.map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
+    {preCarregar.map((f) => <link rel="preload" href={f} as="fetch" crossorigin />)}
     <link rel="stylesheet" href="/static/css/site.css" />
   </head>
-  <body>
+  <body data-cor={atual?.cor}>
     <a class="pular" href="#conteudo">{t.pular}</a>
     <header class="topo">
-      <div class="topo-interno">
+      <div class="topo-linha caixa">
         <a class="marca" href={`/${lang}/`} aria-label={`${aparencia.nome}, ${t.paginaInicial}`}>
+          <span class="marca-selo" aria-hidden="true">JFB</span>
           <span class="marca-nome" {...aparencia.edit?.title}>{aparencia.nome}</span>
         </a>
+        <form class="busca-topo" role="search" action={`/${lang}/acervo`} method="get">
+          <label class="visivel-leitor" for="busca-topo">{t.buscarNoAcervo}</label>
+          <input id="busca-topo" type="search" name="q" placeholder={t.buscarNoAcervo} autocomplete="off" />
+          <button type="submit">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle>
+              <path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+            <span class="visivel-leitor">{t.buscar}</span>
+          </button>
+        </form>
         <div class="ferramentas">
-          <nav class="idiomas" aria-label={t.idioma}>
+          <nav class="idiomas idiomas-topo" aria-label={t.idioma}>
             {
               alternativos.map((a) => (
                 <a
@@ -118,31 +138,105 @@ const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split
         </div>
       </div>
       <nav id="menu-principal" class="menu" aria-label={t.menuPrincipal}>
-        <ul>
-          {
-            menu.map((item) => (
-              <li>
-                <a href={item.url} aria-current={ativo(item.url) ? 'page' : undefined} rel={item.externo ? 'noopener' : undefined}>
-                  {item.rotulo}
+        <div class="menu-interno caixa">
+          <form class="busca-menu" role="search" action={`/${lang}/acervo`} method="get">
+            <label for="busca-menu">{t.buscarNoAcervo}</label>
+            <div class="campo-com-botao">
+              <input id="busca-menu" type="search" name="q" placeholder={t.buscaExemplo} autocomplete="off" />
+              <button type="submit">{t.buscar}</button>
+            </div>
+          </form>
+          <ul class="grupos">
+            {
+              grupos.map((g) =>
+                g.itens.length ? (
+                  <li class:list={['grupo', grupoAtivo(g) && 'ativo']} data-grupo>
+                    <button type="button" class="grupo-botao" aria-expanded="false" aria-controls={`sub-${g.id}`}>
+                      <span>{g.rotulo}</span>
+                      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+                        <path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </button>
+                    <ul id={`sub-${g.id}`} class="submenu">
+                      {g.itens.map((i) => (
+                        <li>
+                          <a href={i.url} aria-current={ehAtual(i.url) ? 'page' : undefined} rel={i.externo ? 'noopener' : undefined}>
+                            {i.rotulo}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ) : (
+                  <li class:list={['grupo', grupoAtivo(g) && 'ativo']}>
+                    <a class="grupo-link" href={g.url} aria-current={ehAtual(g.url) ? 'page' : undefined} rel={g.externo ? 'noopener' : undefined}>
+                      {g.rotulo}
+                    </a>
+                  </li>
+                ),
+              )
+            }
+          </ul>
+          <nav class="idiomas idiomas-menu" aria-label={t.idioma}>
+            {
+              alternativos.map((a) => (
+                <a
+                  href={`/${a.lang}${resto || '/'}`}
+                  hreflang={LOCALE[a.lang].html}
+                  lang={LOCALE[a.lang].html}
+                  aria-current={a.lang === lang ? 'true' : undefined}
+                >
+                  {LOCALE[a.lang].nome}
                 </a>
-              </li>
-            ))
-          }
-        </ul>
+              ))
+            }
+          </nav>
+        </div>
       </nav>
     </header>
-    <main id="conteudo" class="conteudo">
+    <main id="conteudo" class="conteudo" tabindex="-1">
       <slot />
     </main>
     <footer class="rodape">
-      <div class="apoio">
-        <span class="rotulo">{t.apoio}</span>
-        <a href="https://www.unesp.br/" rel="noopener"><img src="/static/img/logo-unesp.png" alt="Unesp" width="65" height="65" loading="lazy" /></a>
-        <a href="https://fapesp.br/" rel="noopener"><img src="/static/img/logo-fapesp.png" alt="FAPESP" width="100" height="21" loading="lazy" /></a>
-        <img src="/static/img/logo-cedaph.png" alt="CEDAPH" width="80" height="37" loading="lazy" />
-        <img src="/static/img/logo-cedap.png" alt="CEDAP" width="80" height="41" loading="lazy" />
+      <div class="rodape-interno caixa">
+        <div class="rodape-marca">
+          <a class="marca marca-rodape" href={`/${lang}/`} aria-label={`${aparencia.nome}, ${t.paginaInicial}`}>
+            <span class="marca-selo" aria-hidden="true">JFB</span>
+            <span class="marca-nome">{aparencia.nome}</span>
+          </a>
+          <p>{aparencia.chamada}</p>
+        </div>
+        <nav class="rodape-mapa" aria-label={t.mapaDoSite}>
+          {
+            grupos.map((g) => (
+              <div>
+                <p class="rodape-titulo">
+                  <a href={g.url}>{g.rotulo}</a>
+                </p>
+                {g.itens.length > 0 && (
+                  <ul>
+                    {g.itens.map((i) => (
+                      <li>
+                        <a href={i.url}>{i.rotulo}</a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))
+          }
+        </nav>
       </div>
-      <div class="fim">
+      <div class="rodape-apoio caixa">
+        <p class="rotulo">{t.apoio}</p>
+        <ul class="logos">
+          <li><a href="https://www.unesp.br/" rel="noopener"><img src="/static/img/logo-unesp.png" alt="Unesp" width="65" height="65" loading="lazy" /></a></li>
+          <li><a href="https://fapesp.br/" rel="noopener"><img src="/static/img/logo-fapesp.png" alt="FAPESP" width="100" height="21" loading="lazy" /></a></li>
+          <li class="logo-escuro"><img src="/static/img/logo-cedaph.png" alt="CEDAPH" width="80" height="37" loading="lazy" /></li>
+          <li><img src="/static/img/logo-cedap.png" alt="CEDAP" width="80" height="41" loading="lazy" /></li>
+        </ul>
+      </div>
+      <div class="rodape-fim caixa">
         {aparencia.email && <a href={`mailto:${aparencia.email}`}>{aparencia.email}</a>}
         {aparencia.endereco && <span class="pre-linha">{aparencia.endereco}</span>}
         <a href="/_emdash/admin" rel="nofollow">{t.areaRestrita}</a>
@@ -176,15 +270,46 @@ const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split
         // Menu recolhido no celular; aberto sempre que não há JavaScript.
         const menuBotao = document.querySelector('.menu-botao');
         const menu = document.getElementById('menu-principal');
-        menuBotao?.addEventListener('click', () => {
-          const aberto = menuBotao.getAttribute('aria-expanded') === 'true';
-          menuBotao.setAttribute('aria-expanded', String(!aberto));
-          menu?.toggleAttribute('data-aberto', !aberto);
+        const abrirMenu = (aberto) => {
+          menuBotao?.setAttribute('aria-expanded', String(aberto));
+          menu?.toggleAttribute('data-aberto', aberto);
+        };
+        menuBotao?.addEventListener('click', () => abrirMenu(menuBotao.getAttribute('aria-expanded') !== 'true'));
+
+        // Grupos do menu (O projeto, Banco de dados...): botão que abre e fecha a lista,
+        // um grupo aberto por vez; Esc fecha e devolve o foco ao botão.
+        const grupos = [...document.querySelectorAll('[data-grupo]')];
+        const botaoDe = (g) => g.querySelector('.grupo-botao');
+        const fechar = (g, focar) => {
+          const b = botaoDe(g);
+          if (b?.getAttribute('aria-expanded') !== 'true') return false;
+          b.setAttribute('aria-expanded', 'false');
+          if (focar) b.focus();
+          return true;
+        };
+        for (const g of grupos) {
+          botaoDe(g)?.addEventListener('click', () => {
+            const b = botaoDe(g);
+            const abrir = b.getAttribute('aria-expanded') !== 'true';
+            grupos.forEach((o) => o !== g && fechar(o, false));
+            b.setAttribute('aria-expanded', String(abrir));
+          });
+          // No computador, o grupo fecha quando o foco sai dele.
+          g.addEventListener('focusout', (e) => {
+            if (menu?.hasAttribute('data-aberto')) return;
+            if (!g.contains(e.relatedTarget)) fechar(g, false);
+          });
+        }
+        document.addEventListener('click', (e) => {
+          if (menu?.hasAttribute('data-aberto')) return;
+          for (const g of grupos) if (!g.contains(e.target)) fechar(g, false);
         });
         document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && menuBotao?.getAttribute('aria-expanded') === 'true') {
-            menuBotao.setAttribute('aria-expanded', 'false');
-            menu?.removeAttribute('data-aberto');
+          if (e.key !== 'Escape') return;
+          const aberto = grupos.find((g) => botaoDe(g)?.getAttribute('aria-expanded') === 'true');
+          if (aberto && fechar(aberto, true)) return;
+          if (menuBotao?.getAttribute('aria-expanded') === 'true') {
+            abrirMenu(false);
             menuBotao.focus();
           }
         });
