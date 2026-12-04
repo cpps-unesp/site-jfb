@@ -16,6 +16,9 @@ import sys
 from pathlib import Path
 
 DESTINO = Path(__file__).resolve().parent.parent / 'public' / 'static' / 'acervo'
+# Papéis (tipo_entidade) que fazem de uma organização um periódico, como no filtro
+# "Periódicos" da página inicial (/pt/acervo?tipo=organizacao&papel=Jornal&papel=...).
+PAPEIS_DE_PERIODICO = ('Jornal', 'Revista', 'Almanaque')
 
 
 def resumo(dados: dict) -> dict:
@@ -44,8 +47,16 @@ def resumo(dados: dict) -> dict:
         i = r['imagens'][0]
         return {'arquivo': i['arquivo'], 'miniatura': i.get('miniatura', i['arquivo']), 'largura': i['largura'], 'altura': i['altura']}
 
+    def eh_periodico(r: dict) -> bool:
+        return papel(r) in PAPEIS_DE_PERIODICO
+
+    # Os mais citados entre os periódicos: o mais_citados traz também editoras (L'Illustration).
+    periodicos_mais_citados = sorted(
+        ((i, n) for i, n in citados.items() if por_idno.get(i, {}).get('tipo') in ('organizacao', 'pessoa') and eh_periodico(por_idno[i])),
+        key=lambda x: -x[1],
+    )[:8]
     # Periódicos com imagem (em geral a capa), para galerias e destaques na página inicial.
-    com_imagem = [r for r in dados['registros'] if r['tipo'] in ('organizacao', 'pessoa') and r['imagens'] and papel(r) in ('Jornal', 'Revista', 'Almanaque')]
+    com_imagem = [r for r in dados['registros'] if r['tipo'] in ('organizacao', 'pessoa') and r['imagens'] and eh_periodico(r)]
     com_imagem.sort(key=lambda r: (-citados.get(r['idno'], 0), r['titulo']))
     return {
         'gerado_em': dados['gerado_em'],
@@ -54,6 +65,7 @@ def resumo(dados: dict) -> dict:
         'relacoes': len(pares),
         'com_imagem': sum(1 for r in dados['registros'] if r['imagens']),
         'mais_citados': [{'idno': i, 'titulo': por_idno[i]['titulo'], 'fontes': n, 'papel': papel(por_idno[i]), 'imagem': imagem(por_idno[i])} for i, n in mais_citados],
+        'periodicos_mais_citados': [{'idno': i, 'titulo': por_idno[i]['titulo'], 'fontes': n, 'papel': papel(por_idno[i]), 'imagem': imagem(por_idno[i])} for i, n in periodicos_mais_citados],
         'periodicos_com_imagem': [{'idno': r['idno'], 'titulo': r['titulo'], 'papel': papel(r), 'fontes': citados.get(r['idno'], 0), 'imagem': imagem(r)} for r in com_imagem],
         'explorar': explorar(dados, por_idno),
     }
@@ -107,7 +119,7 @@ def explorar(dados: dict, por_idno: dict) -> dict:
         'acervos_das_fontes': [{**a, 'nome': nomes.get(a['valor'], '')} for a in contar(fontes, acervos_de)],
         'periodicos': contar(
             [r for r in dados['registros'] if r['tipo'] == 'organizacao'],
-            lambda r: [v for v in textos(r, 'tipo_entidade') if v in ('Jornal', 'Revista', 'Almanaque')],
+            lambda r: [v for v in textos(r, 'tipo_entidade') if v in PAPEIS_DE_PERIODICO],
         ),
         'fontes_por_decada': [{'decada': d, 'fontes': n} for d, n in sorted(decadas.items())],
         'fontes_com_ano': sum(decadas.values()),
