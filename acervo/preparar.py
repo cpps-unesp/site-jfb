@@ -10,6 +10,7 @@ o formato não for o esperado ou se um registro apontar para outro que não veio
 public/static/acervo/ não vai para o git: é gerado a cada exportação.
 """
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -54,6 +55,62 @@ def resumo(dados: dict) -> dict:
         'com_imagem': sum(1 for r in dados['registros'] if r['imagens']),
         'mais_citados': [{'idno': i, 'titulo': por_idno[i]['titulo'], 'fontes': n, 'papel': papel(por_idno[i]), 'imagem': imagem(por_idno[i])} for i, n in mais_citados],
         'periodicos_com_imagem': [{'idno': r['idno'], 'titulo': r['titulo'], 'papel': papel(r), 'fontes': citados.get(r['idno'], 0), 'imagem': imagem(r)} for r in com_imagem],
+        'explorar': explorar(dados, por_idno),
+    }
+
+
+def explorar(dados: dict, por_idno: dict) -> dict:
+    """Entradas da página inicial para a consulta (/pt/acervo?tipo=fonte&cidade=...) e o Panorama.
+
+    Os valores são os mesmos que os filtros da consulta mostram (src/acervo/dados.ts,
+    valoresDaFaceta, com as facetas e os campos visíveis de src/acervo/config.ts): mudou
+    a configuração dos filtros, confira aqui. Cada lista vai do valor com mais registros
+    para o com menos.
+    """
+    def textos(r: dict, campo: str) -> list:
+        return [v for v in r['campos'].get(campo, []) if isinstance(v, str) and v != '']
+
+    def contar(registros: list, valores_de) -> list:
+        contagem: dict = {}
+        for r in registros:
+            for v in set(valores_de(r)):
+                contagem[v] = contagem.get(v, 0) + 1
+        return [{'valor': v, 'registros': n} for v, n in sorted(contagem.items(), key=lambda x: (-x[1], x[0]))]
+
+    def acervos_de(r: dict) -> list:
+        return [por_idno[l['para']]['titulo'] for l in r['ligacoes'] if l['codigo'] == 'acervo' and por_idno.get(l['para'], {}).get('tipo') == 'acervo']
+
+    # Ano de uma fonte: o primeiro ano do volume do suporte em que ela foi achada, o
+    # menor quando são vários (o mesmo cálculo de fontesDe, em src/acervo/analise.ts).
+    def ano(r: dict) -> int | None:
+        anos = []
+        for l in r['ligacoes']:
+            suporte = por_idno.get(l['para'])
+            if l['codigo'] != 'suporte' or not suporte:
+                continue
+            for v in suporte['campos'].get('data_volume', []):
+                achado = re.search(r'\b(1[5-9]\d{2}|20\d{2})\b', v, re.ASCII) if isinstance(v, str) else None
+                if achado:
+                    anos.append(int(achado.group(1)))
+        return min(anos) if anos else None
+
+    fontes = [r for r in dados['registros'] if r['tipo'] == 'fonte']
+    nomes = {r['titulo']: (textos(r, 'nome_completo') or [''])[0] for r in dados['registros'] if r['tipo'] == 'acervo'}
+    decadas: dict = {}
+    for r in fontes:
+        a = ano(r)
+        if a is not None:
+            decadas[a // 10 * 10] = decadas.get(a // 10 * 10, 0) + 1
+    return {
+        'tipos_de_fonte': contar(fontes, lambda r: textos(r, 'tipo_fonte')),
+        'cidades_das_fontes': contar(fontes, lambda r: textos(r, 'cidade')),
+        'acervos_das_fontes': [{**a, 'nome': nomes.get(a['valor'], '')} for a in contar(fontes, acervos_de)],
+        'periodicos': contar(
+            [r for r in dados['registros'] if r['tipo'] == 'organizacao'],
+            lambda r: [v for v in textos(r, 'tipo_entidade') if v in ('Jornal', 'Revista', 'Almanaque')],
+        ),
+        'fontes_por_decada': [{'decada': d, 'fontes': n} for d, n in sorted(decadas.items())],
+        'fontes_com_ano': sum(decadas.values()),
     }
 
 
