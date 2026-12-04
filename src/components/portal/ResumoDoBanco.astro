@@ -1,0 +1,38 @@
+---
+// Liga a página ao resumo do banco (/static/acervo/resumo.json, gerado por
+// acervo/preparar.py): os textos que o script precisa, no idioma da página, e o
+// script que lê o resumo e preenche os blocos marcados com data-resumo.
+import { textos, LOCALE, type Idioma } from '../../lib/i18n';
+import { CONFIG } from '../../acervo/config';
+import { RESUMO_URL } from '../../lib/resumo';
+
+interface Props {
+  lang: Idioma;
+}
+
+const { lang } = Astro.props;
+const t = textos(lang);
+
+// Singular e plural com {n} no lugar do número.
+const par = (f: (n: number) => string) => [f(1), f(9999).replace('9999', '{n}')];
+const dados = {
+  base: `/${lang}/acervo`,
+  imagens: CONFIG.imagens,
+  prefixo: CONFIG.prefixoIdno,
+  resumo: RESUMO_URL,
+  locale: LOCALE[lang].html,
+  slide: t.slide,
+  posicao: t.posicao(1111, 2222).replace('1111', '{n}').replace('2222', '{total}'),
+  periodicoDoAcervo: t.periodicoDoAcervo,
+  verFicha: t.verFicha,
+  citadoEm: par(t.citadoEm),
+  nFontes: par(t.nFontes),
+  decada: par((n) => t.decadaFontes(1000, n).replace('1000', '{d}').replace('1009', '{f}')),
+};
+---
+
+<script type="application/json" id="resumo-textos" set:html={JSON.stringify(dados).replace(/</g, '\\u003c')} />
+<script>
+  import { iniciarPortal } from '../../scripts/portal';
+  iniciarPortal();
+</script>

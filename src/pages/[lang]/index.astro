@@ -1,46 +1,315 @@
 ---
-// Página inicial: destaques e o texto da Apresentação, que no site antigo já
-// trazia as últimas notícias e publicações escolhidas à mão.
-import { Image, PortableText } from 'emdash/ui';
+// Página inicial, como o portal de uma instituição: o nome e a chamada do projeto com
+// um carrossel de destaques, as portas de entrada (o projeto, o banco, as publicações,
+// a equipe), a busca e o "explorar por" do acervo, a galeria dos periódicos, o banco
+// em números, as notícias e a equipe. Os números e os periódicos vêm do resumo do banco
+// (/static/acervo/resumo.json), lido no navegador: se ele não carregar, esses blocos
+// ficam escondidos e o resto da página continua.
+import { Image } from 'emdash/ui';
 import Base from '../../layouts/Base.astro';
-import { ehIdioma, textos } from '../../lib/i18n';
-import { getDestaques, getItem, resumoDe } from '../../lib/conteudo';
+import Explorar from '../../components/portal/Explorar.astro';
+import { ehIdioma, formatarData, textos } from '../../lib/i18n';
+import { getAparencia, getDestaques, getItem, imagemDoTexto, listarItens, resumoDe } from '../../lib/conteudo';
+import ResumoDoBanco from '../../components/portal/ResumoDoBanco.astro';
+import { RESUMO_URL } from '../../lib/resumo';
 
 const { lang } = Astro.params;
 if (!ehIdioma(lang)) return new Response(null, { status: 404 });
 const t = textos(lang);
-const [destaques, apresentacao] = await Promise.all([getDestaques(lang), getItem('paginas', 'apresentacao', lang)]);
+const [aparencia, destaques, apresentacao, banco, publicacoes, exposicoes, noticias, pesquisadores] = await Promise.all([
+  getAparencia(lang),
+  getDestaques(lang),
+  getItem('paginas', 'apresentacao', lang),
+  getItem('paginas', 'banco-de-dados', lang),
+  getItem('paginas', 'publicacoes', lang),
+  listarItens('exposicoes', lang),
+  listarItens('noticias', lang),
+  listarItens('pesquisadores', lang),
+]);
+
+const u = (caminho: string) => `/${lang}/${caminho}`;
+
+// Notícias: a mais recente em destaque, as quatro seguintes em lista; no carrossel,
+// as duas mais recentes com imagem que não estão em destaque.
+const [noticiaDestaque, ...outrasNoticias] = noticias;
+const noticiasLista = outrasNoticias.slice(0, 4);
+const noticiasCarrossel = outrasNoticias.filter((n) => n.imagem).slice(0, 2);
+const exposicao = exposicoes[0] ?? null;
+const imagemExposicao = exposicao ? (exposicao.imagem ?? imagemDoTexto(exposicao)) : null;
+
+type Slide = { tipo: string; titulo: string; linha: string; url: string; acao: string; imagem: NonNullable<(typeof noticias)[number]['imagem']> };
+const slides: Slide[] = [
+  ...(exposicao && imagemExposicao
+    ? [{ tipo: t.exposicaoVirtual, titulo: exposicao.titulo, linha: resumoDe(exposicao, 160), url: u(`exposicoes/${exposicao.slug}`), acao: t.visitarExposicao, imagem: imagemExposicao }]
+    : []),
+  ...noticiasCarrossel.map((n) => ({
+    tipo: `${t.noticia} · ${formatarData(n.data, lang)}`,
+    titulo: n.titulo,
+    linha: resumoDe(n, 160),
+    url: u(`noticias/${n.slug}`),
+    acao: t.lerNoticia,
+    imagem: n.imagem!,
+  })),
+  ...destaques.filter((d) => d.link).map((d) => ({ tipo: t.emDestaque, titulo: d.titulo, linha: '', url: d.link, acao: t.lerMais, imagem: d.imagem })),
+];
+// Destaques sem link (as imagens de abertura do site antigo) ilustram a abertura.
+const ilustracoes = destaques.filter((d) => !d.link).slice(0, 2);
+
+const [coordenacao, ...equipe] = pesquisadores;
+const comFoto = equipe.filter((p) => p.imagem);
+const semFoto = equipe.filter((p) => !p.imagem);
+
 ---
 
-<Base lang={lang} descricao={apresentacao ? resumoDe(apresentacao) : undefined}>
-  <h1 class="visivel-leitor">{t.nomeCompleto}</h1>
-  {
-    destaques.length > 0 && (
-      <div class="destaques">
-        {destaques.map((d) => (
-          <figure {...d.edit?.imagem}>
-            {d.link ? (
-              <a href={d.link}>
-                <Image image={d.imagem} alt={d.imagem.alt || d.titulo} />
-              </a>
-            ) : (
-              <Image image={d.imagem} alt={d.imagem.alt || d.titulo} />
-            )}
-          </figure>
-        ))}
+<Base lang={lang} descricao={apresentacao ? resumoDe(apresentacao) : undefined} preCarregar={[RESUMO_URL]}>
+  <ResumoDoBanco lang={lang} />
+
+  <!-- Abertura: o projeto e os destaques -->
+  <section class="abertura" aria-labelledby="titulo-site">
+    <div class="abertura-interna caixa">
+      <div class="abertura-texto">
+        <h1 id="titulo-site" {...aparencia.edit?.title}>{aparencia.nome}</h1>
+        <p class="abertura-chamada" {...aparencia.edit?.chamada}>{aparencia.chamada}</p>
+        <p class="abertura-acoes">
+          <a class="botao botao-forte" href={u('apresentacao')}>{t.conhecaProjeto}</a>
+          <a class="botao botao-contorno" href={u('acervo')}>{t.consultarBanco}</a>
+        </p>
+        {
+          ilustracoes.length > 0 && (
+            <div class="abertura-ilustracoes" aria-hidden="true">
+              {ilustracoes.map((d) => (
+                <Image image={d.imagem} alt="" width={260} height={260} />
+              ))}
+            </div>
+          )
+        }
       </div>
+
+      <section class="vitrine" data-vitrine aria-roledescription={t.carrossel} aria-labelledby="vitrine-titulo">
+        <h2 id="vitrine-titulo" class="vitrine-rotulo">{t.emDestaque}</h2>
+        <div class="vitrine-trilho" id="vitrine-trilho" data-trilho tabindex="0" aria-label={t.emDestaque}>
+          {
+            slides.map((s, i) => (
+              <article class="vitrine-slide" role="group" aria-roledescription={t.slide} aria-label={t.posicao(i + 1, slides.length)}>
+                <figure class="vitrine-imagem">
+                  <Image image={s.imagem} alt={s.imagem.alt || s.titulo} loading={i === 0 ? 'eager' : 'lazy'} />
+                </figure>
+                <div class="vitrine-texto">
+                  <p class="vitrine-tipo">{s.tipo}</p>
+                  <h3 class="vitrine-titulo">{s.titulo}</h3>
+                  {s.linha && <p class="vitrine-linha">{s.linha}</p>}
+                  <a class="botao botao-claro" href={s.url}>
+                    {s.acao}
+                    <span class="visivel-leitor">: {s.titulo}</span>
+                  </a>
+                </div>
+              </article>
+            ))
+          }
+        </div>
+        <div class="vitrine-controles">
+          <button type="button" class="vitrine-seta" data-anterior aria-controls="vitrine-trilho" aria-label={t.destaqueAnterior}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </button>
+          <p class="vitrine-posicao" data-posicao aria-live="polite">{slides.length > 0 && t.posicao(1, slides.length)}</p>
+          <button type="button" class="vitrine-seta" data-proximo aria-controls="vitrine-trilho" aria-label={t.proximoDestaque}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </button>
+          <ol class="vitrine-indice" data-indice></ol>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- Portas de entrada -->
+  <section class="portas caixa" aria-labelledby="portas-titulo">
+    <h2 id="portas-titulo" class="secao-titulo">{t.porOndeComecar}</h2>
+    <ul class="portas-lista">
+      <li class="porta" data-cor="zarcao">
+        <span class="porta-numero" aria-hidden="true">01</span>
+        <h3><a href={u('apresentacao')}>{t.oProjeto}</a></h3>
+        {apresentacao && <p>{resumoDe(apresentacao, 170)}</p>}
+        <ul class="porta-links">
+          <li><a href={u('apresentacao')}>{t.apresentacao}</a></li>
+          <li><a href={u('creditos')}>{t.creditos}</a></li>
+        </ul>
+      </li>
+      <li class="porta" data-cor="anil">
+        <span class="porta-numero" aria-hidden="true">02</span>
+        <h3><a href={u('banco-de-dados')}>{t.bancoDeDados}</a></h3>
+        {banco && <p>{resumoDe(banco, 170)}</p>}
+        <ul class="porta-links">
+          <li><a href={u('acervo')}>{t.consultarAcervo}</a></li>
+          <li><a href={u('acervo/rede')}>{t.redeDeCirculacao}</a></li>
+          <li><a href={u('acervo/panorama')}>{t.panoramaDoBanco}</a></li>
+        </ul>
+      </li>
+      <li class="porta" data-cor="ameixa">
+        <span class="porta-numero" aria-hidden="true">03</span>
+        <h3><a href={u('publicacoes')}>{t.publicacoesEVerbetes}</a></h3>
+        {publicacoes && <p>{resumoDe(publicacoes, 170)}</p>}
+        <ul class="porta-links">
+          <li><a href={u('verbetes')}>{t.verbetes}</a></li>
+          <li><a href={u('tabelas-de-jornais-franceses')}>{t.tabelas}</a></li>
+          <li><a href={u('exposicoes')}>{t.exposicoes}</a></li>
+        </ul>
+      </li>
+      <li class="porta" data-cor="ocre">
+        <span class="porta-numero" aria-hidden="true">04</span>
+        <h3><a href={u('pesquisadores')}>{t.equipe}</a></h3>
+        {
+          comFoto.length > 0 && (
+            <ul class="porta-rostos" aria-hidden="true">
+              {[coordenacao, ...comFoto]
+                .filter((p) => p?.imagem)
+                .slice(0, 6)
+                .map((p) => (
+                  <li>
+                    <Image image={p!.imagem!} alt="" width={96} height={96} />
+                  </li>
+                ))}
+            </ul>
+          )
+        }
+        {coordenacao && <p>{t.coordenacao}: {coordenacao.titulo}</p>}
+      </li>
+    </ul>
+  </section>
+
+  <!-- Explorar o acervo: busca e entradas para a consulta filtrada -->
+  <Explorar lang={lang} />
+
+  <!-- Os periódicos: galeria das capas e os mais citados -->
+  <section class="periodicos" aria-labelledby="periodicos-titulo" data-resumo hidden>
+    <div class="caixa">
+      <header class="secao-cabeca">
+        <h2 id="periodicos-titulo" class="secao-titulo">{t.osPeriodicos}</h2>
+        <p>{t.galeriaIntro}</p>
+      </header>
+      <div class="periodicos-grade">
+        <ol class="galeria" data-galeria></ol>
+        <aside class="ranking" aria-labelledby="ranking-titulo">
+          <h3 id="ranking-titulo">{t.maisCitados}</h3>
+          <ol data-ranking></ol>
+          <p>
+            <a class="seta" href={`${u('acervo')}?tipo=organizacao&papel=Jornal&papel=Revista&papel=Almanaque`}>{t.verTodosPeriodicos}</a>
+          </p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- O banco em números -->
+  <section class="numeros" data-cor="anil" aria-labelledby="numeros-titulo" data-resumo hidden>
+    <div class="caixa">
+      <header class="secao-cabeca">
+        <h2 id="numeros-titulo" class="secao-titulo">{t.bancoEmNumeros}</h2>
+        <p>{t.bancoQuatroTipos}</p>
+      </header>
+      <dl class="numeros-tipos">
+        <div><dt>{t.fontes}</dt><dd data-numero="fonte"></dd></div>
+        <div><dt>{t.suportes}</dt><dd data-numero="suporte"></dd></div>
+        <div><dt>{t.entidades}</dt><dd data-numero="entidade"></dd></div>
+        <div><dt>{t.acervos}</dt><dd data-numero="acervo"></dd></div>
+      </dl>
+      <dl class="numeros-outros">
+        <div><dt>{t.registros}</dt><dd data-numero="registros"></dd></div>
+        <div><dt>{t.ligacoes}</dt><dd data-numero="relacoes"></dd></div>
+        <div><dt>{t.comImagem}</dt><dd data-numero="com_imagem"></dd></div>
+      </dl>
+      <p class="numeros-acoes">
+        <a class="botao botao-claro" href={u('banco-de-dados')}>{t.entendaBanco}</a>
+        <a class="seta seta-clara" href={u('acervo/panorama')}>{t.panoramaDoBanco}</a>
+        <a class="seta seta-clara" href={u('acervo/rede')}>{t.redeDeCirculacao}</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Notícias, à parte -->
+  {
+    noticiaDestaque && (
+      <section class="noticias-faixa" aria-labelledby="noticias-titulo">
+        <div class="caixa">
+          <header class="secao-cabeca secao-cabeca-linha">
+            <h2 id="noticias-titulo" class="secao-titulo">{t.noticias}</h2>
+            <a class="seta" href={u('noticias')}>{t.todasAsNoticias}</a>
+          </header>
+          <div class="noticias-grade">
+            <article class:list={['noticia-destaque', !noticiaDestaque.imagem && 'sem-imagem']}>
+              {noticiaDestaque.imagem && (
+                <figure>
+                  <Image image={noticiaDestaque.imagem} alt={noticiaDestaque.imagem.alt || ''} />
+                </figure>
+              )}
+              <div>
+                <p class="meta">
+                  <time datetime={noticiaDestaque.data.slice(0, 10)}>{formatarData(noticiaDestaque.data, lang)}</time>
+                </p>
+                <h3>
+                  <a href={u(`noticias/${noticiaDestaque.slug}`)}>{noticiaDestaque.titulo}</a>
+                </h3>
+                <p>{resumoDe(noticiaDestaque, 300)}</p>
+              </div>
+            </article>
+            <ul class="noticias-lista">
+              {noticiasLista.map((n) => (
+                <li>
+                  <p class="meta">
+                    <time datetime={n.data.slice(0, 10)}>{formatarData(n.data, lang)}</time>
+                  </p>
+                  <h3>
+                    <a href={u(`noticias/${n.slug}`)}>{n.titulo}</a>
+                  </h3>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
     )
   }
-  <div class="inicio-colunas">
-    {
-      apresentacao && (
-        <section class="prosa" {...apresentacao.edit?.conteudo}>
-          <PortableText value={apresentacao.conteudo} />
-        </section>
-      )
-    }
-    <p class="mais">
-      <a href={`/${lang}/noticias`}>{t.verTodasNoticias} →</a>
-    </p>
-  </div>
+
+  <!-- Equipe -->
+  {
+    coordenacao && (
+      <section class="equipe caixa" aria-labelledby="equipe-titulo">
+        <header class="secao-cabeca secao-cabeca-linha">
+          <h2 id="equipe-titulo" class="secao-titulo">{t.equipe}</h2>
+          <a class="seta" href={u('pesquisadores')}>{t.conhecaEquipe}</a>
+        </header>
+        <div class="equipe-grade">
+          <article class="equipe-coordenacao">
+            {coordenacao.imagem && <Image image={coordenacao.imagem} alt="" width={320} height={320} />}
+            <div>
+              <h3>
+                <a href={u(`pesquisadores/${coordenacao.slug}`)}>{coordenacao.titulo}</a>
+              </h3>
+              <p class="meta">{t.coordenacao}</p>
+              <p>{resumoDe(coordenacao, 200)}</p>
+            </div>
+          </article>
+          <ul class="equipe-lista">
+            {comFoto.map((p) => (
+              <li>
+                <a href={u(`pesquisadores/${p.slug}`)}>
+                  <Image image={p.imagem!} alt="" width={160} height={160} />
+                  <span>{p.titulo}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {semFoto.length > 0 && (
+          <ul class="equipe-textos">
+            {semFoto.map((p) => (
+              <li>
+                <a class="seta" href={u(`pesquisadores/${p.slug}`)}>{p.titulo}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )
+  }
 </Base>
+

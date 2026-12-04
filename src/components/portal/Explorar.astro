@@ -1,0 +1,54 @@
+---
+// "Explorar o acervo": a busca e as entradas para a consulta já filtrada (tipo de
+// fonte, cidade, periódicos, acervo) e para o Panorama (fontes por década), como os
+// "explorar por" dos sites públicos feitos com CollectiveAccess e Omeka. As listas vêm
+// do resumo do banco (ResumoDoBanco.astro); sem ele, fica só a busca.
+import { textos, type Idioma } from '../../lib/i18n';
+
+interface Props {
+  lang: Idioma;
+}
+
+const { lang } = Astro.props;
+const t = textos(lang);
+const base = `/${lang}/acervo`;
+---
+
+<section class="explorar" aria-labelledby="explorar-titulo">
+  <div class="caixa">
+    <div class="explorar-topo">
+      <header class="secao-cabeca">
+        <h2 id="explorar-titulo" class="secao-titulo">{t.explorarAcervo}</h2>
+        <p>{t.explorarIntro}</p>
+      </header>
+      <form class="explorar-busca" role="search" action={base} method="get">
+        <label for="busca-explorar">{t.buscarNoAcervo}</label>
+        <div class="campo-com-botao campo-grande">
+          <input id="busca-explorar" type="search" name="q" placeholder={t.buscaExemplo} autocomplete="off" />
+          <button type="submit">{t.buscar}</button>
+        </div>
+      </form>
+    </div>
+    <div class="explorar-grade" data-resumo hidden>
+      <section class="explorar-bloco" aria-labelledby="explorar-tipo">
+        <h3 id="explorar-tipo">{t.tipoDeFonte}</h3>
+        <ul class="entradas" data-lista="tipos_de_fonte" data-tipo="fonte" data-filtro="papel"></ul>
+      </section>
+      <section class="explorar-bloco" aria-labelledby="explorar-cidade">
+        <h3 id="explorar-cidade">{t.cidade}</h3>
+        <ul class="entradas" data-lista="cidades_das_fontes" data-tipo="fonte" data-filtro="cidade"></ul>
+        <h3 id="explorar-periodicos">{t.periodicos}</h3>
+        <ul class="entradas" data-lista="periodicos" data-tipo="organizacao" data-filtro="papel"></ul>
+      </section>
+      <section class="explorar-bloco" aria-labelledby="explorar-acervo">
+        <h3 id="explorar-acervo">{t.acervo}</h3>
+        <ul class="entradas entradas-acervo" data-lista="acervos_das_fontes" data-tipo="fonte" data-filtro="acervo" data-limite="8"></ul>
+        <p><a class="seta" href={`${base}?tipo=acervo`}>{t.todosOsAcervos}</a></p>
+      </section>
+      <section class="explorar-tempo" aria-labelledby="explorar-decada">
+        <h3 id="explorar-decada">{t.fontesPorDecada}</h3>
+        <ol class="decadas" data-decadas></ol>
+      </section>
+    </div>
+  </div>
+</section>

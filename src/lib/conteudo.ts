@@ -215,3 +215,23 @@ export function resumoDe(item: Item, max = 220): string {
   }
   return '';
 }
+
+// Primeira imagem do texto (bloco de imagem ou galeria), para quando o item não tem
+// imagem própria: a exposição migrada do site antigo traz as pranchas só na galeria.
+type Ativo = { _ref?: unknown; url?: unknown };
+type ImagemDoBloco = { asset?: Ativo; alt?: unknown; width?: unknown; height?: unknown };
+
+export function imagemDoTexto(item: Item): ImageValue | null {
+  for (const b of item.conteudo) {
+    const bloco = b as { _type?: string; images?: unknown } & ImagemDoBloco;
+    const candidatos: ImagemDoBloco[] =
+      bloco._type === 'gallery' && Array.isArray(bloco.images) ? (bloco.images as ImagemDoBloco[]) : bloco._type === 'image' ? [bloco] : [];
+    for (const c of candidatos) {
+      const id = str(c.asset?._ref);
+      const src = urlSegura(c.asset?.url) || (id ? `/_emdash/api/media/file/${encodeURIComponent(id)}` : '');
+      if (!src || src.startsWith('mailto:') || src.startsWith('#')) continue;
+      return { id, src, alt: str(c.alt), width: num(c.width) ?? undefined, height: num(c.height) ?? undefined };
+    }
+  }
+  return null;
+}
