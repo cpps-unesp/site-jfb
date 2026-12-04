@@ -72,7 +72,7 @@ function desenharTempo(r: Resumo, t: Textos, lang: Idioma, locale: string) {
     `${deAte(c.decada)} · ${t.fontes(c.total)}` +
     (c.total
       ? ` — ${CATEGORIAS.filter((k) => c.porCategoria[k])
-          .map((k) => `${rotuloCategoria(k, t)}: ${fmt(c.porCategoria[k])}`)
+          .map((k) => `${rotuloCategoria(k, t)} (${fmt(c.porCategoria[k])})`)
           .join(' · ')}`
       : '');
   const padrao = () => leitura?.replaceChildren(explicar(maior));

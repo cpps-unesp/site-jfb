@@ -14,6 +14,13 @@ if (!item) return new Response(null, { status: 404 });
 const meta = [colecao === 'pesquisadores' ? '' : item.autor, formatarData(item.data, lang)].filter(Boolean);
 const ogImagem = item.imagem?.src ?? null;
 const retrato = colecao === 'pesquisadores';
+// No perfil, a foto já vem no campo foto e, copiada do site antigo, no começo do texto:
+// com ela ao lado, a primeira imagem do texto sairia repetida.
+const primeiroTexto = item.conteudo.findIndex((b) => b._type !== 'image');
+// Sem a foto repetida, o texto mostrado não é o campo inteiro: a edição no próprio
+// site fica desligada nesse caso, para não gravar o campo sem a imagem.
+const cortado = retrato && !!item.imagem && primeiroTexto > 0;
+const conteudo = cortado ? item.conteudo.slice(primeiroTexto) : item.conteudo;
 ---
 
 <Base lang={lang} titulo={item.titulo} descricao={resumoDe(item)} ogImagem={ogImagem}>
@@ -32,8 +39,8 @@ const retrato = colecao === 'pesquisadores';
           </figure>
         )
       }
-      <div class="prosa" {...item.edit?.conteudo}>
-        <PortableText value={item.conteudo} />
+      <div class="prosa" {...(cortado ? {} : item.edit?.conteudo)}>
+        <PortableText value={conteudo} />
       </div>
     </div>
     <p class="voltar"><a class="seta seta-volta" href={`/${lang}/${colecao}`}>{tituloLista(colecao, lang)}</a></p>

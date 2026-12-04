@@ -68,7 +68,8 @@ const u = (caminho: string) => `/${lang}/${caminho}`;
           )}
           {partes ? (
             <>
-              <div class="prosa prosa-abertura" {...pagina.edit?.conteudo}>
+              {/* o texto dividido não é o campo inteiro: sem edição no próprio site aqui (o admin edita) */}
+              <div class="prosa prosa-abertura">
                 <PortableText value={partes.abertura} />
               </div>
               <div class="listas-escritas">
