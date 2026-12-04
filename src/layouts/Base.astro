@@ -133,7 +133,7 @@ const grupoAtivo = (g: (typeof grupos)[number]) =>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
               <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
             </svg>
-            <span>{t.menu}</span>
+            <span class="menu-rotulo">{t.menu}</span>
           </button>
         </div>
       </div>
@@ -204,7 +204,6 @@ const grupoAtivo = (g: (typeof grupos)[number]) =>
             <span class="marca-selo" aria-hidden="true">JFB</span>
             <span class="marca-nome">{aparencia.nome}</span>
           </a>
-          <p>{aparencia.chamada}</p>
         </div>
         <nav class="rodape-mapa" aria-label={t.mapaDoSite}>
           {

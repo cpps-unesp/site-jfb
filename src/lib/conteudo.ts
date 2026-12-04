@@ -235,3 +235,93 @@ export function imagemDoTexto(item: Item): ImageValue | null {
   }
   return null;
 }
+
+// ---------- Trechos do texto, para a página inicial ----------
+// A página inicial reaproveita o que já está escrito nas páginas (o título do projeto, a
+// primeira frase da Apresentação, as "Últimas Notícias" escritas nela, a coordenação dos
+// Créditos), em vez de texto novo. Cada função devolve vazio se não achar o trecho: o
+// bloco correspondente some da página, e nada é inventado no lugar.
+
+type Filho = { _type?: string; text?: string; marks?: string[] };
+type BlocoDeTexto = PortableTextBlock & { style?: string; children?: Filho[] };
+
+export function textoDoBloco(bloco: PortableTextBlock | undefined): string {
+  const filhos = (bloco as BlocoDeTexto | undefined)?.children;
+  return Array.isArray(filhos) ? filhos.map((c) => c.text ?? '').join('').replace(/\s+/g, ' ').trim() : '';
+}
+
+function ehTitulo(bloco: PortableTextBlock): boolean {
+  return bloco._type === 'block' && /^h[1-6]$/.test(String((bloco as BlocoDeTexto).style ?? ''));
+}
+
+function ehParagrafo(bloco: PortableTextBlock): boolean {
+  return bloco._type === 'block' && !ehTitulo(bloco) && textoDoBloco(bloco).length > 0;
+}
+
+// Abreviações que terminam em ponto sem terminar a frase ("Profa. Dra. Valéria").
+const ABREVIACAO = /(?:^|\s)(?:profa?|dra?|sra?|orgs?|ed|vol|v|n|p|pp|cf|ex)$/i;
+
+// Primeiro parágrafo da página, até o fim da primeira frase, com o itálico e os links.
+export function primeiraFrase(item: Item, minimo = 60): PortableTextBlock[] {
+  const bloco = item.conteudo.find((b) => ehParagrafo(b) && textoDoBloco(b).length > 20) as BlocoDeTexto | undefined;
+  if (!bloco || !Array.isArray(bloco.children)) return [];
+  const texto = bloco.children.map((c) => c.text ?? '').join('');
+  let corte = texto.length;
+  for (const m of texto.matchAll(/[.!?](?=\s|$)/g)) {
+    const i = m.index ?? 0;
+    if (i >= minimo && !ABREVIACAO.test(texto.slice(Math.max(0, i - 6), i))) {
+      corte = i + 1;
+      break;
+    }
+  }
+  const filhos: Filho[] = [];
+  let pos = 0;
+  for (const c of bloco.children) {
+    if (pos >= corte) break;
+    const t = c.text ?? '';
+    filhos.push(pos + t.length > corte ? { ...c, text: t.slice(0, corte - pos) } : c);
+    pos += t.length;
+  }
+  return [{ ...bloco, children: filhos } as PortableTextBlock];
+}
+
+// Título do projeto: o trecho em itálico do primeiro parágrafo da Apresentação.
+export function tituloEmItalico(item: Item): string {
+  const bloco = item.conteudo.find(ehParagrafo) as BlocoDeTexto | undefined;
+  const filho = bloco?.children?.find((c) => c.marks?.includes('em') && (c.text ?? '').trim().length >= 20);
+  return (filho?.text ?? '').replace(/\s+/g, ' ').trim().replace(/\s*[-–]\s*$/, '');
+}
+
+// Os parágrafos depois de um intertítulo da página ("Últimas Notícias", "Últimas
+// Publicações"), até o intertítulo seguinte, como estão escritos.
+export type Trecho = { titulo: string; blocos: PortableTextBlock[]; total: number };
+
+export function trechoDoTexto(item: Item, intertitulo: RegExp, limite: number): Trecho | null {
+  const blocos = item.conteudo;
+  const inicio = blocos.findIndex((b) => ehTitulo(b) && intertitulo.test(textoDoBloco(b)));
+  if (inicio < 0) return null;
+  const fim = blocos.findIndex((b, i) => i > inicio && ehTitulo(b));
+  const paragrafos = blocos.slice(inicio + 1, fim < 0 ? undefined : fim).filter(ehParagrafo);
+  if (!paragrafos.length) return null;
+  return { titulo: textoDoBloco(blocos[inicio]), blocos: paragrafos.slice(0, limite), total: paragrafos.length };
+}
+
+const normalizar = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+// Coordenação: quem os Créditos põem sob o intertítulo "Coordenação Geral". Não depende
+// da ordem da Equipe: se ninguém da Equipe estiver lá, não há rótulo de coordenação.
+export function coordenacaoDe(pesquisadores: Item[], creditos: Item | null): Item | null {
+  if (!creditos) return null;
+  const blocos = creditos.conteudo;
+  const i = blocos.findIndex((b) => ehTitulo(b) && /coord/i.test(textoDoBloco(b)));
+  const seguinte = i >= 0 ? blocos[i + 1] : undefined;
+  if (!seguinte || !ehParagrafo(seguinte)) return null;
+  const nomes = normalizar(textoDoBloco(seguinte));
+  return pesquisadores.find((p) => p.titulo && nomes.includes(normalizar(p.titulo))) ?? null;
+}

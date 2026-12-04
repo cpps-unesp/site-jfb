@@ -11,11 +11,22 @@ interface Props {
 const { lang } = Astro.props;
 const t = textos(lang);
 const base = `/${lang}/acervo`;
+// Os quatro tipos do texto, com os números e os links da consulta. As entidades aparecem
+// na consulta em duas abas (Periódicos e organizações, Pessoas): o cartão mostra as duas,
+// com os mesmos nomes e os mesmos números que a pessoa vai encontrar lá.
 const tipos = [
-  { id: 'fonte', rotulo: t.fontes, texto: t.bancoFontes, url: `${base}?tipo=fonte`, cor: 'zarcao' },
-  { id: 'suporte', rotulo: t.suportes, texto: t.bancoSuportes, url: `${base}?tipo=suporte`, cor: 'anil' },
-  { id: 'entidade', rotulo: t.entidades, texto: t.bancoEntidades, url: `${base}?tipo=organizacao`, cor: 'ameixa' },
-  { id: 'acervo', rotulo: t.acervos, texto: t.bancoAcervos, url: `${base}?tipo=acervo`, cor: 'ocre' },
+  { id: 'fonte', rotulo: t.fontes, texto: t.bancoFontes, abas: [{ id: 'fonte', rotulo: t.fontes }] },
+  { id: 'suporte', rotulo: t.suportes, texto: t.bancoSuportes, abas: [{ id: 'suporte', rotulo: t.suportes }] },
+  {
+    id: 'entidade',
+    rotulo: t.entidades,
+    texto: t.bancoEntidades,
+    abas: [
+      { id: 'organizacao', rotulo: t.periodicosEOrganizacoes },
+      { id: 'pessoa', rotulo: t.pessoas },
+    ],
+  },
+  { id: 'acervo', rotulo: t.acervos, texto: t.bancoAcervos, abas: [{ id: 'acervo', rotulo: t.acervos }] },
 ];
 // Em volta da fonte: [rótulo da ligação, registro do outro lado, posição no esquema].
 const ligacoes = [
@@ -36,12 +47,19 @@ const ligacoes = [
     <ol class="esquema-tipos">
       {
         tipos.map((tipo) => (
-          <li data-cor={tipo.cor}>
-            <p class="esquema-n" data-numero={tipo.id}></p>
-            <h3>
-              <a href={tipo.url}>{tipo.rotulo}</a>
-            </h3>
+          <li>
+            <h3>{tipo.rotulo}</h3>
             <p>{tipo.texto}</p>
+            <ul class="esquema-abas">
+              {tipo.abas.map((aba) => (
+                <li>
+                  <a href={`${base}?tipo=${aba.id}`}>
+                    <span class="esquema-n" data-numero={aba.id} />
+                    <span class="esquema-aba">{aba.rotulo}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </li>
         ))
       }

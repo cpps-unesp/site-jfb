@@ -9,7 +9,7 @@ import EsquemaDoBanco from '../../components/portal/EsquemaDoBanco.astro';
 import Explorar from '../../components/portal/Explorar.astro';
 import ResumoDoBanco from '../../components/portal/ResumoDoBanco.astro';
 import { ehIdioma, formatarData, textos } from '../../lib/i18n';
-import { getItem, imagemDoTexto, listarItens, resumoDe } from '../../lib/conteudo';
+import { coordenacaoDe, getItem, imagemDoTexto, listarItens, resumoDe } from '../../lib/conteudo';
 import { getNavegacao, irmaos, secaoDe } from '../../lib/navegacao';
 import { POR_PAGINA, ehLista, tituloLista } from '../../lib/rota';
 import { RESUMO_URL } from '../../lib/resumo';
@@ -37,8 +37,11 @@ const trilha = grupo && grupo.url.replace(/\/$/, '') !== url ? [{ rotulo: grupo.
 const vizinhos = grupo && grupo.itens.length > 1 ? grupo.itens : [];
 const ehBanco = slug === 'banco-de-dados';
 
-// Equipe: quem tem foto em grade; o que não é uma pessoa (a metodologia) em texto.
-const comFoto = lista === 'pesquisadores' ? itens.filter((i) => i.imagem) : [];
+// Equipe: quem tem foto em grade, com a coordenação (a dos Créditos, não a primeira da
+// ordem) em destaque; o que não é uma pessoa (a metodologia) em texto.
+const coordenacao = lista === 'pesquisadores' ? coordenacaoDe(itens, await getItem('paginas', 'creditos', lang)) : null;
+const fotos = lista === 'pesquisadores' ? itens.filter((i) => i.imagem) : [];
+const comFoto = coordenacao?.imagem ? [coordenacao, ...fotos.filter((i) => i !== coordenacao)] : fotos;
 const semFoto = lista === 'pesquisadores' ? itens.filter((i) => !i.imagem) : [];
 // Notícias: na primeira página, a mais recente em destaque.
 const primeiraNoticia = lista === 'noticias' && paginaAtual === 1 ? (itens[0] ?? null) : null;
@@ -108,7 +111,7 @@ const demaisNoticias = lista === 'noticias' ? (primeiraNoticia ? itens.slice(1) 
             {primeiraNoticia && (
               <article class:list={['noticia-destaque', 'noticia-topo', !primeiraNoticia.imagem && 'sem-imagem']}>
                 {primeiraNoticia.imagem && (
-                  <figure>
+                  <figure class="figura-natural">
                     <Image image={primeiraNoticia.imagem} alt={primeiraNoticia.imagem.alt || ''} />
                   </figure>
                 )}
@@ -161,12 +164,13 @@ const demaisNoticias = lista === 'noticias' ? (primeiraNoticia ? itens.slice(1) 
         {lista === 'pesquisadores' && (
           <>
             <ul class="pessoas">
-              {comFoto.map((item, i) => (
-                <li class:list={[i === 0 && 'pessoa-primeira']}>
+              {comFoto.map((item) => (
+                <li class:list={[item === coordenacao && 'pessoa-primeira']}>
                   <a href={`/${lang}/pesquisadores/${item.slug}`}>
-                    <Image image={item.imagem!} alt="" width={i === 0 ? 480 : 320} height={i === 0 ? 480 : 320} />
+                    <Image image={item.imagem!} alt="" width={item === coordenacao ? 480 : 320} height={item === coordenacao ? 480 : 320} />
+                    {item === coordenacao && <span class="pessoa-rotulo">{t.coordenacao}</span>}
                     <span class="pessoa-nome">{item.titulo}</span>
-                    {i === 0 && <span class="pessoa-resumo">{resumoDe(item, 200)}</span>}
+                    {item === coordenacao && <span class="pessoa-resumo">{resumoDe(item, 200)}</span>}
                   </a>
                 </li>
               ))}

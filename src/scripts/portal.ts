@@ -27,6 +27,8 @@ interface Resumo {
   relacoes: number;
   com_imagem: number;
   mais_citados: Periodico[];
+  // Só os periódicos (Jornal, Revista, Almanaque); o mais_citados traz também editoras.
+  periodicos_mais_citados?: Periodico[];
   periodicos_com_imagem: Periodico[];
   explorar?: {
     tipos_de_fonte: Contagem[];
@@ -49,10 +51,19 @@ interface Textos {
   citadoEm: [string, string];
   nFontes: [string, string];
   decada: [string, string];
+  // Papéis do banco (Jornal, Revista...) no idioma da página; fora do português, o que
+  // não estiver aqui não aparece.
+  papeis: Record<string, string> | null;
+}
+
+const PAPEIS_DE_PERIODICO = ['Jornal', 'Revista', 'Almanaque'];
+
+function papelDe(p: Periodico, t: Textos): string {
+  return t.papeis ? (t.papeis[p.papel] ?? '') : p.papel;
 }
 
 // Quantos periódicos com capa entram no carrossel, antes dos destaques do CMS.
-const NO_CARROSSEL = 4;
+const NO_CARROSSEL = 5;
 
 function plural([um, varios]: [string, string], n: number, locale: string): string {
   return n === 1 ? um : varios.replace('{n}', n.toLocaleString(locale));
@@ -111,8 +122,9 @@ function iniciarVitrine(raiz: HTMLElement, t: Textos): Vitrine | null {
     // Só anuncia o que a pessoa pediu; a troca silenciosa (ao montar) não fala.
     posicao.setAttribute('aria-live', anunciar ? 'polite' : 'off');
     posicao.textContent = texto;
-    anterior!.disabled = atual === 0;
-    proximo!.disabled = atual >= todos.length - 1;
+    // aria-disabled, e não disabled: o botão desabilitado perderia o foco de quem está nele.
+    anterior!.setAttribute('aria-disabled', String(atual === 0));
+    proximo!.setAttribute('aria-disabled', String(atual >= todos.length - 1));
     indice!.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', String(k === atual)));
     raiz.toggleAttribute('data-um-so', todos.length < 2);
     raiz.toggleAttribute('data-vazio', todos.length === 0);
@@ -136,8 +148,9 @@ function iniciarVitrine(raiz: HTMLElement, t: Textos): Vitrine | null {
     );
   }
 
-  anterior.addEventListener('click', () => ir(atual - 1));
-  proximo.addEventListener('click', () => ir(atual + 1));
+  const desabilitado = (b: HTMLElement) => b.getAttribute('aria-disabled') === 'true';
+  anterior.addEventListener('click', () => desabilitado(anterior) || ir(atual - 1));
+  proximo.addEventListener('click', () => desabilitado(proximo) || ir(atual + 1));
   trilho.addEventListener('keydown', (e) => {
     const destino = { ArrowLeft: atual - 1, ArrowRight: atual + 1, Home: 0, End: slides().length - 1 }[e.key];
     if (destino === undefined || e.target !== trilho) return;
@@ -182,17 +195,18 @@ function iniciarVitrine(raiz: HTMLElement, t: Textos): Vitrine | null {
 function slidePeriodico(p: Periodico, t: Textos): HTMLElement {
   const img = p.imagem!;
   const slide = el(
-    'article',
+    'div',
     { className: 'vitrine-slide' },
     el(
       'figure',
       { className: 'vitrine-imagem vitrine-capa' },
-      el('img', { src: t.imagens + img.arquivo, alt: p.titulo, width: img.largura, height: img.altura, loading: 'lazy', decoding: 'async' }),
+      // alt vazio: o título vem logo ao lado.
+      el('img', { src: t.imagens + img.arquivo, alt: '', width: img.largura, height: img.altura, loading: 'lazy', decoding: 'async' }),
     ),
     el(
       'div',
       { className: 'vitrine-texto' },
-      el('p', { className: 'vitrine-tipo' }, [t.periodicoDoAcervo, p.papel].filter(Boolean).join(' · ')),
+      el('p', { className: 'vitrine-tipo' }, [t.periodicoDoAcervo, papelDe(p, t)].filter(Boolean).join(' · ')),
       el('h3', { className: 'vitrine-titulo' }, p.titulo),
       el('p', { className: 'vitrine-linha' }, plural(t.citadoEm, p.fontes, t.locale)),
       el('a', { className: 'botao botao-claro', href: fichaDe(p.idno, t) }, t.verFicha, el('span', { className: 'visivel-leitor' }, `: ${p.titulo}`)),
@@ -207,9 +221,11 @@ function slidePeriodico(p: Periodico, t: Textos): HTMLElement {
 
 function preencherGaleria(r: Resumo, t: Textos) {
   const galeria = document.querySelector<HTMLOListElement>('[data-galeria]');
+  const limite = Number(galeria?.dataset.limite) || undefined;
   galeria?.replaceChildren(
     ...r.periodicos_com_imagem
       .filter((p) => p.imagem)
+      .slice(0, limite)
       .map((p) =>
         el(
           'li',
@@ -223,22 +239,23 @@ function preencherGaleria(r: Resumo, t: Textos) {
               el('img', { src: t.imagens + p.imagem!.miniatura, alt: '', width: p.imagem!.largura, height: p.imagem!.altura, loading: 'lazy', decoding: 'async' }),
             ),
             el('span', { className: 'galeria-titulo' }, p.titulo),
-            el('span', { className: 'galeria-meta' }, [p.papel, plural(t.nFontes, p.fontes, t.locale)].filter(Boolean).join(' · ')),
+            el('span', { className: 'galeria-meta' }, [papelDe(p, t), plural(t.nFontes, p.fontes, t.locale)].filter(Boolean).join(' · ')),
           ),
         ),
       ),
   );
   const ranking = document.querySelector<HTMLOListElement>('[data-ranking]');
-  const maximo = Math.max(1, ...r.mais_citados.map((p) => p.fontes));
+  const periodicos = r.periodicos_mais_citados ?? r.mais_citados.filter((p) => PAPEIS_DE_PERIODICO.includes(p.papel));
+  const maximo = Math.max(1, ...periodicos.map((p) => p.fontes));
   ranking?.replaceChildren(
-    ...r.mais_citados.map((p) => {
+    ...periodicos.map((p) => {
       const barra = el('span', { className: 'ranking-barra' });
       barra.style.setProperty('--v', String(p.fontes / maximo));
       return el(
         'li',
         {},
         el('a', { href: fichaDe(p.idno, t) }, p.titulo),
-        el('span', { className: 'ranking-meta' }, [p.papel, plural(t.nFontes, p.fontes, t.locale)].filter(Boolean).join(' · ')),
+        el('span', { className: 'ranking-meta' }, [papelDe(p, t), plural(t.nFontes, p.fontes, t.locale)].filter(Boolean).join(' · ')),
         barra,
       );
     }),
@@ -260,7 +277,13 @@ function preencherExplorar(r: Resumo, t: Textos) {
           el(
             'a',
             { href: consulta(t, ul.dataset.tipo ?? '', ul.dataset.filtro ?? '', c.valor) },
-            el('span', { className: 'entrada-nome' }, c.valor, ...(c.nome ? [el('small', {}, c.nome)] : [])),
+            el(
+              'span',
+              { className: 'entrada-nome' },
+              // Os papéis (Jornal, Revista...) vão traduzidos; o filtro usa o valor do banco.
+              (ul.dataset.lista === 'periodicos' && t.papeis?.[c.valor]) || c.valor,
+              ...(c.nome ? [el('small', {}, c.nome)] : []),
+            ),
             el('span', { className: 'entrada-n' }, c.registros.toLocaleString(t.locale)),
           ),
         ),
@@ -296,7 +319,6 @@ function preencherNumeros(r: Resumo, t: Textos) {
   const valores: Record<string, number> = {
     fonte: total('fonte'),
     suporte: total('suporte'),
-    entidade: total('organizacao') + total('pessoa'),
     organizacao: total('organizacao'),
     pessoa: total('pessoa'),
     acervo: total('acervo'),
