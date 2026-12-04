@@ -32,13 +32,28 @@ def resumo(dados: dict) -> dict:
             if l['codigo'] == 'cita':
                 citados[l['para']] = citados.get(l['para'], 0) + 1
     mais_citados = sorted(citados.items(), key=lambda x: -x[1])[:8]
+
+    def papel(r: dict) -> str:
+        valores = r['campos'].get('tipo_entidade') or ['']
+        return valores[0] if isinstance(valores[0], str) else ''
+
+    def imagem(r: dict) -> dict | None:
+        if not r['imagens']:
+            return None
+        i = r['imagens'][0]
+        return {'arquivo': i['arquivo'], 'miniatura': i.get('miniatura', i['arquivo']), 'largura': i['largura'], 'altura': i['altura']}
+
+    # Periódicos com imagem (em geral a capa), para galerias e destaques na página inicial.
+    com_imagem = [r for r in dados['registros'] if r['tipo'] in ('organizacao', 'pessoa') and r['imagens'] and papel(r) in ('Jornal', 'Revista', 'Almanaque')]
+    com_imagem.sort(key=lambda r: (-citados.get(r['idno'], 0), r['titulo']))
     return {
         'gerado_em': dados['gerado_em'],
         'registros': len(dados['registros']),
         'por_tipo': {t: {'total': n, 'rotulo': dados['tipos'].get(t, {}).get('rotulo', t)} for t, n in sorted(tipos.items(), key=lambda x: -x[1])},
         'relacoes': len(pares),
         'com_imagem': sum(1 for r in dados['registros'] if r['imagens']),
-        'mais_citados': [{'idno': i, 'titulo': por_idno[i]['titulo'], 'fontes': n} for i, n in mais_citados],
+        'mais_citados': [{'idno': i, 'titulo': por_idno[i]['titulo'], 'fontes': n, 'papel': papel(por_idno[i]), 'imagem': imagem(por_idno[i])} for i, n in mais_citados],
+        'periodicos_com_imagem': [{'idno': r['idno'], 'titulo': r['titulo'], 'papel': papel(r), 'fontes': citados.get(r['idno'], 0), 'imagem': imagem(r)} for r in com_imagem],
     }
 
 
