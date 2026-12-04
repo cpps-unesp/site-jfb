@@ -428,6 +428,12 @@ html:not(.js) .grupo:hover > .submenu, html:not(.js) .grupo:focus-within > .subm
 .campo-com-botao button:hover { text-decoration: underline; }
 .topo .campo-com-botao input { border-color: var(--painel); }
 .topo .campo-com-botao button { background: var(--botao-forte-fundo); border-color: var(--botao-forte-fundo); color: var(--botao-forte-texto); }
+/* No celular, a busca do menu empilha o botão, para o exemplo do campo caber inteiro. */
+@media (max-width: 520px) {
+  .busca-menu .campo-com-botao { flex-direction: column; }
+  .busca-menu .campo-com-botao input { border-right: 2px solid var(--painel); font-size: 1rem; font-stretch: 92%; }
+  .busca-menu .campo-com-botao button { min-height: 3rem; }
+}
 
 /* ---------- página inicial: abertura (tinta) ---------- */
 
