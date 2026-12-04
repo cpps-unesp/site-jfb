@@ -99,7 +99,9 @@ def resumo(dados: dict) -> dict:
         return {'datas': primeiro(r, 'data_entidade'), 'cidade': cidade, 'pais': pais}
 
     # Periódicos com imagem (em geral a capa), para galerias e destaques na página inicial.
-    periodicos = [r for r in dados['registros'] if r['tipo'] in ('organizacao', 'pessoa') and papel(r) in PERIODICOS]
+    # Só o tipo organizacao, o mesmo filtro dos links da página inicial (?tipo=organizacao&papel=Jornal...):
+    # o número da capa tem de ser o que o link abre. Uma pessoa com papel de periódico é erro de cadastro.
+    periodicos = [r for r in dados['registros'] if r['tipo'] == 'organizacao' and papel(r) in PERIODICOS]
     com_imagem = [r for r in periodicos if r['imagens']]
     com_imagem.sort(key=lambda r: (-citados.get(r['idno'], 0), r['titulo']))
 
