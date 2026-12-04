@@ -10,11 +10,59 @@ o formato não for o esperado ou se um registro apontar para outro que não veio
 public/static/acervo/ não vai para o git: é gerado a cada exportação.
 """
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
 
 DESTINO = Path(__file__).resolve().parent.parent / 'public' / 'static' / 'acervo'
+
+# Papéis de entidade que fazem dela um periódico.
+PERIODICOS = ('Jornal', 'Revista', 'Almanaque')
+ANO = re.compile(r'\b(1[5-9]\d{2}|20\d{2})\b')
+
+
+def contagem(valores: dict) -> list:
+    """{valor: n} -> [{'valor', 'total'}], do maior para o menor e, no empate, pelo nome."""
+    return [{'valor': v, 'total': n} for v, n in sorted(valores.items(), key=lambda x: (-x[1], x[0]))]
+
+
+def primeiro(r: dict, campo: str) -> str:
+    valores = r['campos'].get(campo) or ['']
+    return valores[0] if isinstance(valores[0], str) else ''
+
+
+def fontes_no_tempo(dados: dict, por_idno: dict) -> dict:
+    """Fontes por década e por tipo de fonte. O ano de uma fonte é o menor ano do volume
+    (data_volume) dos suportes em que foi achada: a mesma regra da Rede e do Panorama
+    (src/acervo/analise.ts), para os números da página inicial baterem com os deles."""
+    decadas: dict = {}
+    sem_ano = 0
+    anos = []
+    for r in dados['registros']:
+        if r['tipo'] != 'fonte':
+            continue
+        ano = None
+        for l in r['ligacoes']:
+            if l['codigo'] != 'suporte' or l['para'] not in por_idno:
+                continue
+            for v in por_idno[l['para']]['campos'].get('data_volume', []):
+                m = ANO.search(v) if isinstance(v, str) else None
+                if m and (ano is None or int(m.group(1)) < ano):
+                    ano = int(m.group(1))
+        if ano is None:
+            sem_ano += 1
+            continue
+        anos.append(ano)
+        d = decadas.setdefault(ano // 10 * 10, {})
+        tipo = primeiro(r, 'tipo_fonte')
+        d[tipo] = d.get(tipo, 0) + 1
+    return {
+        'por_decada': [{'decada': k, 'total': sum(v.values()), 'por_tipo': v} for k, v in sorted(decadas.items())],
+        'sem_ano': sem_ano,
+        'primeiro_ano': min(anos) if anos else None,
+        'ultimo_ano': max(anos) if anos else None,
+    }
 
 
 def resumo(dados: dict) -> dict:
@@ -43,9 +91,50 @@ def resumo(dados: dict) -> dict:
         i = r['imagens'][0]
         return {'arquivo': i['arquivo'], 'miniatura': i.get('miniatura', i['arquivo']), 'largura': i['largura'], 'altura': i['altura']}
 
+    def lugar(r: dict) -> dict:
+        """Datas e a primeira cidade (ou país) do endereço, como a ficha mostra."""
+        enderecos = [e for e in r['campos'].get('endereco', []) if isinstance(e, dict)]
+        cidade = next((e['end_cidade'] for e in enderecos if e.get('end_cidade')), '')
+        pais = next((e['end_pais'] for e in enderecos if e.get('end_pais')), '')
+        return {'datas': primeiro(r, 'data_entidade'), 'cidade': cidade, 'pais': pais}
+
     # Periódicos com imagem (em geral a capa), para galerias e destaques na página inicial.
-    com_imagem = [r for r in dados['registros'] if r['tipo'] in ('organizacao', 'pessoa') and r['imagens'] and papel(r) in ('Jornal', 'Revista', 'Almanaque')]
+    periodicos = [r for r in dados['registros'] if r['tipo'] in ('organizacao', 'pessoa') and papel(r) in PERIODICOS]
+    com_imagem = [r for r in periodicos if r['imagens']]
     com_imagem.sort(key=lambda r: (-citados.get(r['idno'], 0), r['titulo']))
+
+    # Onde ficavam os periódicos: cada cidade (e país) do endereço conta uma vez por periódico.
+    por_pais: dict = {}
+    por_cidade: dict = {}
+    pais_da_cidade: dict = {}
+    for r in periodicos:
+        enderecos = [e for e in r['campos'].get('endereco', []) if isinstance(e, dict)]
+        for p in {e['end_pais'] for e in enderecos if e.get('end_pais')}:
+            por_pais[p] = por_pais.get(p, 0) + 1
+        for e in enderecos:
+            if e.get('end_cidade') and e.get('end_pais'):
+                pais_da_cidade.setdefault(e['end_cidade'], e['end_pais'])
+        for c in {e['end_cidade'] for e in enderecos if e.get('end_cidade')}:
+            por_cidade[c] = por_cidade.get(c, 0) + 1
+
+    # Fontes por tipo, por cidade, por mediador (livrarias) e por acervo: os percursos
+    # da página inicial, com os valores exatos dos filtros da consulta.
+    fontes = [r for r in dados['registros'] if r['tipo'] == 'fonte']
+    tipos_fonte: dict = {}
+    cidades_fonte: dict = {}
+    mediadores: dict = {}
+    acervos: dict = {}
+    for r in fontes:
+        # Todos os valores do campo, como o filtro da consulta conta.
+        for campo, destino in (('tipo_fonte', tipos_fonte), ('cidade', cidades_fonte)):
+            for valor in {v for v in r['campos'].get(campo, []) if isinstance(v, str) and v}:
+                destino[valor] = destino.get(valor, 0) + 1
+        for codigo, destino in (('mediador', mediadores), ('acervo', acervos)):
+            for i in {l['para'] for l in r['ligacoes'] if l['codigo'] == codigo and l['para'] in por_idno}:
+                destino[i] = destino.get(i, 0) + 1
+    livrarias = sorted((i for i in mediadores if papel(por_idno[i]) == 'Livraria'), key=lambda i: (-mediadores[i], por_idno[i]['titulo']))
+    acervos_ordem = sorted((i for i in acervos if por_idno[i]['tipo'] == 'acervo'), key=lambda i: (-acervos[i], por_idno[i]['titulo']))
+
     return {
         'gerado_em': dados['gerado_em'],
         'registros': len(dados['registros']),
@@ -53,7 +142,19 @@ def resumo(dados: dict) -> dict:
         'relacoes': len(pares),
         'com_imagem': sum(1 for r in dados['registros'] if r['imagens']),
         'mais_citados': [{'idno': i, 'titulo': por_idno[i]['titulo'], 'fontes': n, 'papel': papel(por_idno[i]), 'imagem': imagem(por_idno[i])} for i, n in mais_citados],
-        'periodicos_com_imagem': [{'idno': r['idno'], 'titulo': r['titulo'], 'papel': papel(r), 'fontes': citados.get(r['idno'], 0), 'imagem': imagem(r)} for r in com_imagem],
+        'periodicos_com_imagem': [{'idno': r['idno'], 'titulo': r['titulo'], 'papel': papel(r), 'fontes': citados.get(r['idno'], 0), 'imagem': imagem(r), **lugar(r)} for r in com_imagem],
+        'periodicos': {
+            'total': len(periodicos),
+            'citados': sum(1 for i in citados if i in por_idno and papel(por_idno[i]) in PERIODICOS),
+            'por_papel': {p: sum(1 for r in periodicos if papel(r) == p) for p in PERIODICOS},
+            'por_pais': contagem(por_pais),
+            'por_cidade': [{**c, 'pais': pais_da_cidade.get(c['valor'], '')} for c in contagem(por_cidade)[:12]],
+        },
+        'fontes_no_tempo': fontes_no_tempo(dados, por_idno),
+        'tipos_de_fonte': contagem(tipos_fonte),
+        'cidades_das_fontes': contagem(cidades_fonte),
+        'livrarias': [{'idno': i, 'titulo': por_idno[i]['titulo'], 'fontes': mediadores[i]} for i in livrarias[:8]],
+        'acervos': [{'idno': i, 'titulo': por_idno[i]['titulo'], 'nome': primeiro(por_idno[i], 'nome_completo'), 'fontes': acervos[i]} for i in acervos_ordem[:8]],
     }
 
 
