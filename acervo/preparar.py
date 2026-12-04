@@ -85,6 +85,39 @@ def facetas(dados: dict) -> dict:
     return {f: ordenar(f) for f in contagem}
 
 
+# O Panorama data cada fonte pelo volume do suporte em que ela foi achada
+# (fontesDe, em src/acervo/analise.ts): o primeiro ano de data_volume, o menor
+# entre os suportes ligados. A série "Fontes por década" da página inicial é a
+# mesma do Panorama; acervo/resumo.test.ts confere.
+ANALISE = {'tipo_fonte': 'fonte', 'suporte': 'suporte', 'campo_ano': 'data_volume'}
+
+
+def fontes_por_decada(dados: dict) -> dict:
+    por_idno = {r['idno']: r for r in dados['registros']}
+    anos = []
+    sem_ano = 0
+    for r in dados['registros']:
+        if r['tipo'] != ANALISE['tipo_fonte']:
+            continue
+        ano = None
+        for idno in {l['para'] for l in r['ligacoes'] if l['codigo'] == ANALISE['suporte'] and l['para'] in por_idno}:
+            for v in por_idno[idno]['campos'].get(ANALISE['campo_ano'], []):
+                achado = ANO.search(v) if isinstance(v, str) else None
+                if achado and (ano is None or int(achado.group(1)) < ano):
+                    ano = int(achado.group(1))
+        if ano is None:
+            sem_ano += 1
+        else:
+            anos.append(ano)
+    if not anos:
+        return {'decadas': [], 'sem_ano': sem_ano}
+    inicio, fim = min(anos) // 10 * 10, max(anos) // 10 * 10
+    contagem = {d: 0 for d in range(inicio, fim + 1, 10)}
+    for a in anos:
+        contagem[a // 10 * 10] += 1
+    return {'decadas': [{'decada': d, 'fontes': n} for d, n in contagem.items()], 'sem_ano': sem_ano}
+
+
 def resumo(dados: dict) -> dict:
     """Números do banco para a página inicial, sem baixar a exportação inteira (resumo.json)."""
     tipos: dict = {}
@@ -123,6 +156,7 @@ def resumo(dados: dict) -> dict:
         'mais_citados': [{'idno': i, 'titulo': por_idno[i]['titulo'], 'fontes': n, 'papel': papel(por_idno[i]), 'imagem': imagem(por_idno[i])} for i, n in mais_citados],
         'periodicos_com_imagem': [{'idno': r['idno'], 'titulo': r['titulo'], 'papel': papel(r), 'fontes': citados.get(r['idno'], 0), 'imagem': imagem(r)} for r in com_imagem],
         'facetas': facetas(dados),
+        'fontes_por_decada': fontes_por_decada(dados),
     }
 
 
