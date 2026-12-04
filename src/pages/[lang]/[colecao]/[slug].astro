@@ -3,36 +3,55 @@
 // /pt/pesquisadores/<slug>, /pt/exposicoes/<slug>.
 import { Image, PortableText } from 'emdash/ui';
 import Base from '../../../layouts/Base.astro';
-import { ehIdioma, formatarData } from '../../../lib/i18n';
+import CabecaPagina from '../../../components/portal/CabecaPagina.astro';
+import { ehIdioma, formatarData, textos } from '../../../lib/i18n';
 import { getItem, resumoDe } from '../../../lib/conteudo';
+import { getNavegacao, secaoDe } from '../../../lib/navegacao';
 import { ehLista, tituloLista } from '../../../lib/rota';
 
 const { lang, colecao, slug } = Astro.params;
 if (!ehIdioma(lang) || !ehLista(colecao) || !slug) return new Response(null, { status: 404 });
-const item = await getItem(colecao, slug, lang);
+const t = textos(lang);
+const [item, grupos] = await Promise.all([getItem(colecao, slug, lang), getNavegacao(lang)]);
 if (!item) return new Response(null, { status: 404 });
 const meta = [colecao === 'pesquisadores' ? '' : item.autor, formatarData(item.data, lang)].filter(Boolean);
 const ogImagem = item.imagem?.src ?? null;
+const secao = secaoDe(colecao);
+const tituloColecao = colecao === 'pesquisadores' ? t.equipe : tituloLista(colecao, lang);
+const grupo = grupos.find((g) => g.id === secao?.grupo);
+const trilha = [
+  ...(grupo && grupo.itens.length > 0 ? [{ rotulo: grupo.rotulo, url: grupo.url }] : []),
+  { rotulo: tituloColecao, url: `/${lang}/${colecao}` },
+];
+const pessoa = colecao === 'pesquisadores';
+// A foto de quem pesquisa já vem no texto (migrada do site antigo): não repete.
+const capa = item.imagem && !(pessoa && item.conteudo.some((b) => b._type === 'image')) ? item.imagem : null;
 ---
 
 <Base lang={lang} titulo={item.titulo} secao={colecao} descricao={resumoDe(item)} ogImagem={ogImagem}>
-  <article>
-    <header class="cabeca">
-      <p class="meta"><a href={`/${lang}/${colecao}`}>{tituloLista(colecao, lang)}</a></p>
-      <h1 {...item.edit?.title}>{item.titulo}</h1>
-      {item.subtitulo && <p class="sub" {...item.edit?.subtitulo}>{item.subtitulo}</p>}
-      {meta.length > 0 && <p class="meta">{meta.join(' · ')}</p>}
-    </header>
-    {
-      item.imagem && (
-        <figure class="capa">
-          <Image image={item.imagem} alt={item.imagem.alt || ''} />
-        </figure>
-      )
-    }
-    <div class="prosa" {...item.edit?.conteudo}>
-      <PortableText value={item.conteudo} />
-    </div>
-    <p class="mais"><a href={`/${lang}/${colecao}`}>← {tituloLista(colecao, lang)}</a></p>
-  </article>
+  <CabecaPagina
+    lang={lang}
+    titulo={item.titulo}
+    cor={secao?.cor}
+    trilha={trilha}
+    sub={item.subtitulo}
+    meta={meta.join(' · ')}
+    editTitulo={item.edit?.title}
+    editSub={item.edit?.subtitulo}
+  />
+  <div class="pagina-corpo caixa">
+    <article class:list={['pagina-texto', `item-${colecao}`]}>
+      {
+        capa && (
+          <figure class:list={['capa', pessoa && 'retrato']}>
+            <Image image={capa} alt={pessoa ? '' : capa.alt || ''} />
+          </figure>
+        )
+      }
+      <div class="prosa" {...item.edit?.conteudo}>
+        <PortableText value={item.conteudo} />
+      </div>
+      <p class="mais"><a class="seta seta-volta" href={`/${lang}/${colecao}`}>{tituloColecao}</a></p>
+    </article>
+  </div>
 </Base>

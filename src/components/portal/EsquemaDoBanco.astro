@@ -1,0 +1,107 @@
+---
+// Como o banco se organiza: os quatro tipos de registro, com quantos há de cada um (do
+// resumo do banco), e as ligações de uma fonte desenhadas em volta dela. Depois, as três
+// formas de ler o banco: a consulta, a Rede e o Panorama.
+import { textos, type Idioma } from '../../lib/i18n';
+
+interface Props {
+  lang: Idioma;
+}
+
+const { lang } = Astro.props;
+const t = textos(lang);
+const base = `/${lang}/acervo`;
+const tipos = [
+  { id: 'fonte', rotulo: t.fontes, texto: t.bancoFontes, url: `${base}?tipo=fonte`, cor: 'zarcao' },
+  { id: 'suporte', rotulo: t.suportes, texto: t.bancoSuportes, url: `${base}?tipo=suporte`, cor: 'anil' },
+  { id: 'entidade', rotulo: t.entidades, texto: t.bancoEntidades, url: `${base}?tipo=organizacao`, cor: 'ameixa' },
+  { id: 'acervo', rotulo: t.acervos, texto: t.bancoAcervos, url: `${base}?tipo=acervo`, cor: 'ocre' },
+];
+// Em volta da fonte: [rótulo da ligação, registro do outro lado, posição no esquema].
+const ligacoes = [
+  [t.ligacaoAchadaEm, t.umSuporte, 'sup'],
+  [t.ligacaoCita, t.umPeriodico, 'cit'],
+  [t.ligacaoMediador, t.umaEntidade, 'med'],
+  [t.ligacaoProdutor, t.umaEntidade, 'pro'],
+  [t.ligacaoGuardadaEm, t.umAcervo, 'ace'],
+] as const;
+---
+
+<section class="esquema" aria-labelledby="esquema-titulo">
+  <div class="caixa">
+    <header class="secao-cabeca">
+      <h2 id="esquema-titulo" class="secao-titulo">{t.comoSeOrganiza}</h2>
+      <p>{t.bancoQuatroTipos}</p>
+    </header>
+    <ol class="esquema-tipos">
+      {
+        tipos.map((tipo) => (
+          <li data-cor={tipo.cor}>
+            <p class="esquema-n" data-numero={tipo.id}></p>
+            <h3>
+              <a href={tipo.url}>{tipo.rotulo}</a>
+            </h3>
+            <p>{tipo.texto}</p>
+          </li>
+        ))
+      }
+    </ol>
+    <figure class="esquema-ligacoes">
+      <div class="esquema-desenho">
+        <svg class="esquema-linhas" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <line x1="50" y1="50" x2="17" y2="17"></line>
+          <line x1="50" y1="50" x2="83" y2="17"></line>
+          <line x1="50" y1="50" x2="83" y2="50"></line>
+          <line x1="50" y1="50" x2="83" y2="83"></line>
+          <line x1="50" y1="50" x2="17" y2="83"></line>
+        </svg>
+        <p class="esquema-centro"><span>{t.umaFonte}</span></p>
+        <ul>
+          {
+            ligacoes.map(([rel, alvo, pos]) => (
+              <li class={`esquema-no no-${pos}`}>
+                <span class="esquema-rel">{rel}</span>
+                <span class="esquema-alvo">{alvo}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <figcaption>{t.bancoLigacoes}</figcaption>
+    </figure>
+
+    <h2 class="secao-titulo formas-titulo">{t.formasDeLer}</h2>
+    <ul class="formas">
+      <li>
+        <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
+          <circle cx="21" cy="21" r="12" fill="none" stroke="currentColor" stroke-width="3.5"></circle>
+          <path d="m30 30 10 10" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"></path>
+        </svg>
+        <h3><a href={base}>{t.consultarAcervo}</a></h3>
+        <p>{t.consultaTexto}</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
+          <path d="M12 14 34 10M12 14l10 22M34 10l-12 26M34 10l6 22M22 36l18-4" fill="none" stroke="currentColor" stroke-width="2.5"></path>
+          <circle cx="12" cy="14" r="5" fill="currentColor"></circle>
+          <circle cx="34" cy="10" r="4" fill="currentColor"></circle>
+          <circle cx="22" cy="36" r="6" fill="currentColor"></circle>
+          <circle cx="40" cy="32" r="3.5" fill="currentColor"></circle>
+        </svg>
+        <h3><a href={`${base}/rede`}>{t.redeDeCirculacao}</a></h3>
+        <p>{t.redeTexto}</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
+          <path d="M8 40h34" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+          <rect x="10" y="26" width="6" height="12" fill="currentColor"></rect>
+          <rect x="19" y="16" width="6" height="22" fill="currentColor"></rect>
+          <rect x="28" y="8" width="6" height="30" fill="currentColor"></rect>
+          <rect x="37" y="20" width="5" height="18" fill="currentColor"></rect>
+        </svg>
+        <h3><a href={`${base}/panorama`}>{t.panoramaDoBanco}</a></h3>
+        <p>{t.panoramaTexto}</p>
+      </li>
+    </ul>
+  </div>
+</section>

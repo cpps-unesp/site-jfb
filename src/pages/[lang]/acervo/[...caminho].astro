@@ -4,18 +4,43 @@
 // gerada por acervo/preparar.py) e a busca roda no navegador.
 import Base from '../../../layouts/Base.astro';
 import Acervo from '../../../components/acervo/Acervo';
-import { ehIdioma } from '../../../lib/i18n';
+import { ehIdioma, textos } from '../../../lib/i18n';
 import { CONFIG } from '../../../acervo/config';
 
 const { lang, caminho = '' } = Astro.params;
 if (!ehIdioma(lang)) return new Response(null, { status: 404 });
 // A ficha põe o título do registro depois de carregar os dados.
 const titulo = { '': CONFIG.nome, rede: 'Rede de circulação', panorama: 'Panorama do banco' }[caminho];
+const t = textos(lang);
+// Último passo da trilha: a vista atual; na ficha, o link para a consulta.
+const ultimo =
+  caminho === 'rede'
+    ? { rotulo: t.redeDeCirculacao, atual: true }
+    : caminho === 'panorama'
+      ? { rotulo: t.panoramaDoBanco, atual: true }
+      : { rotulo: t.consultarAcervo, atual: !caminho };
 ---
 
 <Base lang={lang} titulo={titulo} secao="banco-de-dados">
   <link rel="stylesheet" href="/static/css/acervo.css" />
   <link rel="preload" href={CONFIG.dados} as="fetch" crossorigin />
-  <Acervo client:only="react" lang={lang} caminho={caminho} />
-  <noscript><p>A consulta ao acervo precisa de JavaScript ligado no navegador.</p></noscript>
+  <div class="faixa-secao" data-cor="anil">
+    <nav class="trilha caixa" aria-label={t.trilha}>
+      <ol>
+        <li><a href={`/${lang}/`}>{t.inicio}</a></li>
+        <li><a href={`/${lang}/banco-de-dados`}>{t.bancoDeDados}</a></li>
+        {
+          ultimo.atual ? (
+            <li><span aria-current="page">{ultimo.rotulo}</span></li>
+          ) : (
+            <li><a href={`/${lang}/acervo`}>{ultimo.rotulo}</a></li>
+          )
+        }
+      </ol>
+    </nav>
+  </div>
+  <div class="acervo-moldura caixa">
+    <Acervo client:only="react" lang={lang} caminho={caminho} />
+    <noscript><p>A consulta ao acervo precisa de JavaScript ligado no navegador.</p></noscript>
+  </div>
 </Base>

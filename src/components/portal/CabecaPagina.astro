@@ -1,0 +1,37 @@
+---
+// Cabeçalho das páginas internas: um campo na cor da seção, com a trilha (Início ›
+// seção › página), o título e, quando há, o subtítulo e a data.
+import { textos, type Idioma } from '../../lib/i18n';
+import type { Cor } from '../../lib/navegacao';
+
+interface Props {
+  lang: Idioma;
+  titulo: string;
+  cor?: Cor | null;
+  // Os passos entre o Início e a página atual.
+  trilha?: { rotulo: string; url: string }[];
+  sub?: string;
+  meta?: string;
+  editTitulo?: Record<string, unknown>;
+  editSub?: Record<string, unknown>;
+}
+
+const { lang, titulo, cor, trilha = [], sub, meta, editTitulo, editSub } = Astro.props;
+const t = textos(lang);
+---
+
+<header class="pagina-cabeca" data-cor={cor ?? 'tinta'}>
+  <div class="caixa">
+    <nav class="trilha" aria-label={t.trilha}>
+      <ol>
+        <li><a href={`/${lang}/`}>{t.inicio}</a></li>
+        {trilha.map((p) => <li><a href={p.url}>{p.rotulo}</a></li>)}
+        <li><span aria-current="page">{titulo}</span></li>
+      </ol>
+    </nav>
+    <h1 {...editTitulo}>{titulo}</h1>
+    {sub && <p class="pagina-sub" {...editSub}>{sub}</p>}
+    {meta && <p class="pagina-meta">{meta}</p>}
+    <slot />
+  </div>
+</header>
