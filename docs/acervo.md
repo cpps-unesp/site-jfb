@@ -9,6 +9,15 @@ O Banco JFB é catalogado no CollectiveAccess de Franca (`acervos-jfb.cppsunesp.
 | Configuração | `src/acervo/config.ts` | O que muda de um acervo para outro: tipos, filtros, resumo, campos ocultos, citação. |
 | Interface | `src/components/acervo/` | Consulta, ficha, Rede de circulação e Panorama, em React. A lógica fica em `src/acervo/busca.ts` (MiniSearch: relevância, erro de digitação, plural, trecho e "você quis dizer"), `src/acervo/dados.ts` (filtros) e `src/acervo/analise.ts` (fontes, rede), com testes em `acervo/dados.test.ts` (`npm test`). |
 
+## Quem vê o banco
+
+Desde 16/12/2026 o banco está **fechado ao público**, a pedido do Rafael: a consulta, as fichas, a Rede, o Panorama e os arquivos de `public/static/acervo/` só aparecem para quem entrou no admin do EmDash como administrador. Quem não entrou vê o aviso "O banco de dados ainda não está aberto ao público" (status 403, fora dos buscadores), e os arquivos respondem 404. O botão "Consultar o banco de dados" da página Banco de dados também só aparece para administradores.
+
+- A regra fica em `src/acervo/acesso.ts`. Para abrir o banco a todos, troque `ABERTO` para `true` e publique.
+- As páginas conferem o usuário em `Astro.locals.user`. Os arquivos passam pelo Worker antes de sair (`run_worker_first` no `wrangler.jsonc`), e o `src/worker.ts` pergunta a `/acervo-acesso`, com os cookies de quem pediu, se pode entregar.
+- A sessão do admin vale só no endereço em que se entrou: quem entrou pelo workers.dev vê o banco no workers.dev, e precisa entrar também em jfb.franca.unesp.br para vê-lo lá.
+- Os endereços de prévia do Worker estão desligados (`preview_urls: false`), porque cada versão antiga entregaria o banco sem essa regra.
+
 ## Atualizar o acervo no site
 
 1. Exportar (no nó de Franca com acesso ao cluster; nada é gravado no banco). A procedência da pesquisa fica de fora:

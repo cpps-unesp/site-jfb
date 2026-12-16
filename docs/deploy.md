@@ -60,6 +60,10 @@ Como as rotas ficam fora do `wrangler.jsonc`, o deploy continua só com **Worker
 
 Os caminhos do site antigo (`/apresentacao`, `/noticias/<nome>`, `/node/<número>`, `/publicacoes/verbetes`) já são redirecionados no site novo, pela lista em `src/lib/redirecionamentos.json`.
 
+## Prévias e o banco fechado
+
+Os endereços de prévia (`<versão>-jfb-site...workers.dev` e os apelidos de `wrangler versions upload --preview-alias`) estão desligados no `wrangler.jsonc` (`"preview_urls": false`): cada versão guarda os seus arquivos, e as anteriores a 16/12/2026 entregariam o banco a qualquer um (ver "Quem vê o banco" em `docs/acervo.md`). Para voltar a ter prévias, ponha antes o Cloudflare Access na frente delas (painel do Worker → Settings → Domains & Routes → Preview URLs) e só depois troque para `true`.
+
 ## Deploys seguintes (Workers Builds)
 
 No painel: Workers & Pages → `jfb-site` → Settings → Builds → conectar `cpps-unesp/site-jfb`:

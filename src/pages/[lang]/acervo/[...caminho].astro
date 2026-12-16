@@ -2,20 +2,46 @@
 // Interface pública do acervo: /pt/acervo (consulta) e /pt/acervo/fonte/404 (ficha).
 // Os registros vêm da exportação do CollectiveAccess (public/static/acervo/,
 // gerada por acervo/preparar.py) e a busca roda no navegador.
+// Enquanto o banco não abre ao público, só administradores do site o veem
+// (src/acervo/acesso.ts); os outros recebem um aviso, com status 403.
 import Base from '../../../layouts/Base.astro';
 import Acervo from '../../../components/acervo/Acervo';
-import { ehIdioma } from '../../../lib/i18n';
+import { ehIdioma, textos } from '../../../lib/i18n';
 import { CONFIG } from '../../../acervo/config';
+import { ABERTO, podeVerAcervo } from '../../../acervo/acesso';
 
 const { lang, caminho = '' } = Astro.params;
 if (!ehIdioma(lang)) return new Response(null, { status: 404 });
+const t = textos(lang);
+const pode = podeVerAcervo(Astro.locals.user);
+if (!pode) Astro.response.status = 403;
+// A resposta depende de quem pede: nenhum cache no caminho guarda a página.
+if (!ABERTO) Astro.response.headers.set('Cache-Control', 'private, no-store');
 // A ficha põe o título do registro depois de carregar os dados.
 const titulo = { '': CONFIG.nome, rede: 'Rede de circulação', panorama: 'Panorama do banco' }[caminho];
 ---
 
-<Base lang={lang} titulo={titulo} secao="banco-de-dados">
-  <link rel="stylesheet" href="/static/css/acervo.css" />
-  <link rel="preload" href={CONFIG.dados} as="fetch" crossorigin />
-  <Acervo client:only="react" lang={lang} caminho={caminho} />
-  <noscript><p>A consulta ao acervo precisa de JavaScript ligado no navegador.</p></noscript>
+<Base lang={lang} titulo={pode ? titulo : CONFIG.nome} secao="banco-de-dados" naoIndexar={!ABERTO}>
+  {
+    pode ? (
+      <>
+        <link rel="stylesheet" href="/static/css/acervo.css" />
+        <link rel="preload" href={CONFIG.dados} as="fetch" crossorigin />
+        <Acervo client:only="react" lang={lang} caminho={caminho} />
+        <noscript>
+          <p>A consulta ao acervo precisa de JavaScript ligado no navegador.</p>
+        </noscript>
+      </>
+    ) : (
+      <article>
+        <header class="cabeca">
+          <h1>{CONFIG.nome}</h1>
+        </header>
+        <div class="prosa">
+          <p>{t.acervoFechado}</p>
+          <p>{t.acervoFechadoTexto}</p>
+        </div>
+      </article>
+    )
+  }
 </Base>

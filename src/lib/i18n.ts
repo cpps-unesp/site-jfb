@@ -44,6 +44,8 @@ const pt = {
   naoEncontradaTexto: 'O endereço pode ter mudado com a nova versão do site. Comece pela página inicial.',
   voltarInicio: 'Voltar ao início',
   areaRestrita: 'Área restrita',
+  acervoFechado: 'O banco de dados ainda não está aberto ao público.',
+  acervoFechadoTexto: 'Quem administra o site pode entrar pela Área restrita, no rodapé, e voltar a esta página.',
   apoio: 'Apoio',
   nomeCompleto: 'Jornais Franceses no Brasil',
   descricaoSite:
@@ -80,6 +82,8 @@ const en: Textos = {
   naoEncontradaTexto: 'The address may have changed with the new version of the site. Start from the home page.',
   voltarInicio: 'Back to home',
   areaRestrita: 'Restricted area',
+  acervoFechado: 'The database is not open to the public yet.',
+  acervoFechadoTexto: 'Site administrators can sign in through the Restricted area link in the footer and come back to this page.',
   apoio: 'Support',
   nomeCompleto: 'French Newspapers in Brazil',
   descricaoSite:
@@ -114,6 +118,8 @@ const fr: Textos = {
   naoEncontradaTexto: "L'adresse a peut-être changé avec la nouvelle version du site. Commencez par la page d'accueil.",
   voltarInicio: "Retour à l'accueil",
   areaRestrita: 'Accès réservé',
+  acervoFechado: 'La base de données n’est pas encore ouverte au public.',
+  acervoFechadoTexto: 'Les administrateurs du site peuvent se connecter par le lien Accès réservé, en bas de page, puis revenir ici.',
   apoio: 'Soutien',
   nomeCompleto: 'Journaux français au Brésil',
   descricaoSite:

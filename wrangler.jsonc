@@ -28,6 +28,16 @@
   // Ver docs/deploy.md.
   "workers_dev": true,
 
+  // Endereços de prévia (<versão>-jfb-site... e <apelido>-jfb-site....workers.dev)
+  // desligados: cada versão antiga continuaria a entregar o banco a qualquer um.
+  // Religar só com o Cloudflare Access na frente deles. Ver docs/deploy.md.
+  "preview_urls": false,
+
+  // Os arquivos do banco passam pelo Worker antes de sair, para só administradores
+  // os receberem enquanto o banco não abre ao público (src/acervo/acesso.ts e
+  // src/worker.ts). O resto de public/ continua saindo direto.
+  "assets": { "binding": "ASSETS", "run_worker_first": ["/static/acervo/*"] },
+
   // Imagens e arquivos enviados pelo admin.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "jfb-site-media" }],
 

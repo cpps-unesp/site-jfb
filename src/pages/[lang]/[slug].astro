@@ -6,6 +6,7 @@ import Base from '../../layouts/Base.astro';
 import { ehIdioma, formatarData, textos } from '../../lib/i18n';
 import { getItem, listarItens, resumoDe } from '../../lib/conteudo';
 import { POR_PAGINA, ehLista, tituloLista } from '../../lib/rota';
+import { podeVerAcervo } from '../../acervo/acesso';
 
 const { lang, slug } = Astro.params;
 if (!ehIdioma(lang) || !slug) return new Response(null, { status: 404 });
@@ -39,7 +40,7 @@ const titulo = lista ? tituloLista(lista, lang) : pagina!.titulo;
         <div class="prosa" {...pagina.edit?.conteudo}>
           <PortableText value={pagina.conteudo} />
         </div>
-        {slug === 'banco-de-dados' && (
+        {slug === 'banco-de-dados' && podeVerAcervo(Astro.locals.user) && (
           <p class="mais">
             <a class="botao" href={`/${lang}/acervo`}>Consultar o banco de dados →</a>
           </p>
