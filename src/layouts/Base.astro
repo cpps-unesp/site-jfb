@@ -110,10 +110,10 @@ const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split
         <a href="/_emdash/admin" rel="nofollow">{t.areaRestrita}</a>
       </div>
     </footer>
-    {/* Busca para agentes de IA no navegador do visitante (WebMCP, experimental): ver docs/agentes-no-site.md. */}
+    {/* Busca para agentes de IA no navegador do visitante (WebMCP, experimental): procura no português, que tem todos os itens, e leva ao endereço no idioma da página. Ver docs/agentes-no-site.md. */}
     <WebMcpSearch
       collections={['paginas', 'noticias', 'verbetes', 'pesquisadores', 'exposicoes']}
-      locale={lang}
+      locale="pt"
       routeMap={{
         paginas: `/${lang}/:slug`,
         noticias: `/${lang}/noticias/:slug`,

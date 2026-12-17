@@ -10,12 +10,14 @@ import { LISTAS, tituloLista } from '../lib/rota';
 // Em português, a língua principal; /en/ e /fr/ têm os mesmos endereços.
 // Ver docs/agentes-no-site.md.
 
-const limpo = (s: string) => s.replace(/[[\]\n]/g, ' ').trim();
+const limpo = (s: string) => s.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();
 const linha = (titulo: string, caminho: string, site: URL, nota = '') =>
   `- [${limpo(titulo)}](${new URL(caminho, site)})${nota ? `: ${limpo(nota)}` : ''}`;
 
-export const GET: APIRoute = async ({ site }) => {
-  const base = site ?? new URL('https://jfb.franca.unesp.br');
+export const GET: APIRoute = async ({ site, cookies, locals }) => {
+  const base = site!;
+  // No modo de edição o EmDash devolve também títulos de rascunhos: nada de cache compartilhado.
+  const logado = Boolean(locals.user) || cookies.get('emdash-edit-mode')?.value === 'true';
   const t = textos('pt');
   const [paginas, ...listas] = await Promise.all([
     listarItens('paginas', 'pt'),
@@ -28,7 +30,8 @@ export const GET: APIRoute = async ({ site }) => {
     `> ${t.descricaoSite}`,
     '',
     'Site em português (/pt/), inglês (/en/) e francês (/fr/): troque o prefixo do idioma em qualquer endereço abaixo.',
-    `Busca no conteúdo publicado: ${new URL('/_emdash/api/search?q=TERMO&locale=pt', base)} (JSON). Mapa completo: ${new URL('/sitemap.xml', base)}.`,
+    `- Busca no conteúdo publicado (JSON): ${new URL('/_emdash/api/search?q=TERMO&locale=pt', base)}`,
+    `- Mapa completo do site: ${new URL('/sitemap.xml', base)}`,
     '',
     '## Páginas',
     linha('Início', '/pt/', base),
@@ -37,12 +40,12 @@ export const GET: APIRoute = async ({ site }) => {
       '',
       `## ${tituloLista(lista, 'pt')}`,
       linha(tituloLista(lista, 'pt'), `/pt/${lista}`, base),
-      ...listas[i].map((item) => linha(item.titulo, `/pt/${lista}/${encodeURIComponent(item.slug)}`, base, item.data)),
+      ...listas[i].map((item) => linha(item.titulo, `/pt/${lista}/${encodeURIComponent(item.slug)}`, base, item.data.slice(0, 10))),
     ]),
     '',
   ];
 
   return new Response(partes.join('\n'), {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': logado ? 'private, no-store' : 'public, max-age=3600' },
   });
 };

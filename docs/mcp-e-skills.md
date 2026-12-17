@@ -10,7 +10,7 @@ Este guia explica como usar um assistente de IA (Claude, Codex, Cursor, Copilot 
 | **MCP do site** (`jfb-site`) | Quem edita conteúdo | O assistente lê e edita o conteúdo do site no ar (itens, mídia, menus, taxonomias, revisões e, para administradores, o modelo de conteúdo) | Sim, com a passkey do admin |
 | **Skills de agente** (`emdash:*`) | Quem mexe no código | Instruções oficiais do EmDash: modelo de conteúdo e seed, consultas, Portable Text, CLI, plugins, atualização de versão | Não |
 
-Exemplos: "cria um rascunho de notícia com este texto e esta imagem", "lista os itens sem tradução para o espanhol", "troca a imagem de destaque deste item", "como faço uma consulta paginada no EmDash?".
+Exemplos: "cria um rascunho de notícia com este texto e esta imagem", "lista os itens que ainda não têm tradução", "troca a imagem de destaque deste item", "como faço uma consulta paginada no EmDash?".
 
 O assistente faz o que a pessoa faria no admin, com o mesmo papel dela, e não substitui a conferência humana (ver [Cuidados](#cuidados)).
 
@@ -24,7 +24,7 @@ O assistente faz o que a pessoa faria no admin, com o mesmo papel dela, e não s
 
 **Claude Code.** Abra a pasta do repositório (`claude`), aceite os servidores do `.mcp.json` e o marketplace `emdash-cms/skills`, rode `/mcp`, escolha `jfb-site` e entre com a passkey no navegador, aprovando só as permissões necessárias (a tela vem com todas marcadas). Confira com `/mcp` e `/plugin`.
 
-**Claude no navegador ou no app** (quem só edita conteúdo). Em Configurações → Conectores → Adicionar conector personalizado: `EmDash docs` com `https://docs.emdashcms.com/mcp` (uma vez, vale para todos os sites) e `do JFB` com `https://jfb.franca.unesp.br/_emdash/api/mcp`. Ao conectar, o Claude abre o admin para a passkey. Em planos de organização, pode ser preciso que um dono adicione o conector.
+**Claude no navegador ou no app** (quem só edita conteúdo). Em Configurações → Conectores → Adicionar conector personalizado: `EmDash docs` com `https://docs.emdashcms.com/mcp` (uma vez, vale para todos os sites) e `Site do JFB` com `https://jfb.franca.unesp.br/_emdash/api/mcp`. Ao conectar, o Claude abre o admin para a passkey. Em planos de organização, pode ser preciso que um dono adicione o conector.
 
 **Outros assistentes.** Codex: `codex mcp add emdash-docs --url https://docs.emdashcms.com/mcp` e `codex plugin add emdash@emdash`. VS Code: `.vscode/mcp.json` com `"servers": { "emdash-docs": { "type": "http", "url": "https://docs.emdashcms.com/mcp" } }`. Qualquer um com skills: `npx skills add emdash-cms/skills` (não faça commit do `.agents/` nem do `skills-lock.json` gerados).
 
@@ -53,7 +53,7 @@ O login vale para o endereço em que foi feito: se o domínio mudar, troque o en
 - **Antes de edições em lote**, anote o ponto de restauração do banco: `npx wrangler d1 time-travel info jfb-site`.
 - **Mudar o modelo de conteúdo** pelo MCP altera só aquele banco. Para valer nos outros ambientes, leve a mudança para o seed, por PR.
 - **Não ponha segredo nem dado pessoal em perguntas à documentação:** elas vão para os servidores do EmDash.
-- **Token de API** (cliente sem OAuth ou automação): só administrador cria, no admin, Configurações → API Tokens. Para conteúdo bastam `content:read`, `content:write`, `media:read` e `media:write`; nunca `admin`, `schema:write`, `settings:manage` nem `transfer:*`. Dê validade ao token (sem validade ele não expira), guarde-o num cofre de senhas e nunca num arquivo do repositório.
+- **Token de API** (cliente sem OAuth ou automação): só administrador cria, no admin, Configurações → API Tokens. Para conteúdo bastam `content:read`, `content:write`, `media:read`, `media:write` e `schema:read` (só leitura, para o agente conhecer os campos de cada coleção); nunca `admin`, `schema:write`, `settings:manage` nem `transfer:*`. Dê validade ao token (sem validade ele não expira), guarde-o num cofre de senhas e nunca num arquivo do repositório.
 - **Para desligar o MCP do site:** `mcp: false` na integração `emdash()` do `astro.config.mjs`.
 
 ## Referência: o que vem no repositório
