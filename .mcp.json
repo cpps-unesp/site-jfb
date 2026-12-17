@@ -1,5 +1,9 @@
 {
   "mcpServers": {
+    "emdash-docs": {
+      "type": "http",
+      "url": "https://docs.emdashcms.com/mcp"
+    },
     "jfb-site": {
       "type": "http",
       "url": "https://jfb.franca.unesp.br/_emdash/api/mcp"

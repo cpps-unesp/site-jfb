@@ -1,6 +1,7 @@
 ---
 import { IDIOMAS, LOCALE, textos, type Idioma } from '../lib/i18n';
 import { getAparencia, getMenuPrincipal } from '../lib/conteudo';
+import WebMcpSearch from 'emdash/ui/webmcp-search';
 
 interface Props {
   lang: Idioma;
@@ -49,6 +50,7 @@ const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split
     <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/static/fonts/josefin-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/static/css/site.css" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Índice para assistentes de IA" />
   </head>
   <body>
     <a class="pular" href="#conteudo">{t.pular}</a>
@@ -108,5 +110,17 @@ const ativo = (url: string) => !!secao && url.replace(/^\/[a-z]{2}\//, '').split
         <a href="/_emdash/admin" rel="nofollow">{t.areaRestrita}</a>
       </div>
     </footer>
+    {/* Busca para agentes de IA no navegador do visitante (WebMCP, experimental): ver docs/agentes-no-site.md. */}
+    <WebMcpSearch
+      collections={['paginas', 'noticias', 'verbetes', 'pesquisadores', 'exposicoes']}
+      locale={lang}
+      routeMap={{
+        paginas: `/${lang}/:slug`,
+        noticias: `/${lang}/noticias/:slug`,
+        verbetes: `/${lang}/verbetes/:slug`,
+        pesquisadores: `/${lang}/pesquisadores/:slug`,
+        exposicoes: `/${lang}/exposicoes/:slug`,
+      }}
+    />
   </body>
 </html>
