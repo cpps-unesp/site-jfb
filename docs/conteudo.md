@@ -28,4 +28,4 @@ O português é o idioma principal: `/pt/`, `/en/` e `/fr/` mostram a versão de
 
 ## Pelo assistente de IA (MCP)
 
-O EmDash tem um servidor MCP em `https://jfb.franca.unesp.br/_emdash/api/mcp`, configurado no `.mcp.json` deste repositório. Peça ao assistente para criar como rascunho e confira no admin antes de publicar. Mais detalhes no guia `docs/mcp-e-skills.md` do repositório do site do CPPS, que vale igual aqui.
+O EmDash tem um servidor MCP em `https://jfb.franca.unesp.br/_emdash/api/mcp`, configurado no `.mcp.json` deste repositório. Peça ao assistente para criar como rascunho e confira no admin antes de publicar. Passo a passo e cuidados: [mcp-e-skills.md](mcp-e-skills.md).

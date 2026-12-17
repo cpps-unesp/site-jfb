@@ -11,7 +11,7 @@ import { destinoAntigo, type MapaBanco } from './lib/antigos';
 // versão em português. O admin do EmDash (/_emdash), o OAuth do MCP
 // (/.well-known), os arquivos de public/ (/static, /arquivos) e a pergunta interna de
 // acesso ao banco (/acervo-acesso, ver src/acervo/acesso.ts) ficam como estão.
-const SEM_IDIOMA = /^\/(?!_|\.well-known|static\/|arquivos\/|acervo-acesso$|robots\.txt|favicon|sitemap)/;
+const SEM_IDIOMA = /^\/(?!_|\.well-known|static\/|arquivos\/|acervo-acesso$|robots\.txt|llms\.txt$|favicon|sitemap)/;
 const MAPA = antigos as Record<string, string>;
 
 export const onRequest = defineMiddleware((context, next) => {

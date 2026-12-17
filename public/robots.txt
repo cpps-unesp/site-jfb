@@ -1,3 +1,5 @@
 User-agent: *
+# A busca pública (só itens publicados do EmDash; o banco não está nela) fica liberada: o /llms.txt a anuncia.
+Allow: /_emdash/api/search
 Disallow: /_emdash/
 Sitemap: https://jfb.franca.unesp.br/sitemap.xml

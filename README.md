@@ -38,3 +38,5 @@ No primeiro `npm run dev` o banco local é criado com os modelos de `seed/seed.j
 | `wrangler.jsonc` | Worker, banco, bucket e cron |
 
 Deploy, domínio e atualização do EmDash: [docs/deploy.md](docs/deploy.md).
+
+Assistentes de IA: regras do repositório em [AGENTS.md](AGENTS.md); como conectar o assistente ao site (MCP, skills) em [docs/mcp-e-skills.md](docs/mcp-e-skills.md); o que o site oferece a agentes de visitantes (`/llms.txt`, busca WebMCP) em [docs/agentes-no-site.md](docs/agentes-no-site.md).
