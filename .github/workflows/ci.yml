@@ -10,7 +10,13 @@ permissions:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    # Repositório público + runner próprio: PR vindo de fork não roda aqui,
+    # para código de fora não executar nas nossas máquinas.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # CI só nos runners locais (regra do rafael, 30/12/2026); runner do GitHub
+    # só com autorização expressa dele. A variável CI_RUNNER (repo ou org)
+    # escolhe os rótulos, ex.: ["self-hosted","colabhd-franca"].
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","linux"]') }}
     timeout-minutes: 15
     steps:
       - name: Checkout
